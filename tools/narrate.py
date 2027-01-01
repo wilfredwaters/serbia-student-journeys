@@ -8,7 +8,7 @@ The voice says what the panel shows; spoken() respells only what the voices get 
     python3 tools/narrate.py walk1 kg   # only these stops
     python3 tools/narrate.py --en       # English only
 """
-import csv, os, re, subprocess, sys, tempfile, wave
+import csv, json, os, re, subprocess, sys, tempfile, wave
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -22,7 +22,7 @@ SAY_FIX = {
            ('Mrčajevci', 'Mrchayevtsi'), ('Bačka Topola', 'Bachka Topola'), ('Kragujevac', 'Kragooyevats'), ('Kraljevo', 'Kralyevo'), ('Užice', 'Oozhitse'), ('Šabac', 'Shabats'), ('Vršac', 'Vrshats'),
            ('Valjevo', 'Valyevo'), ('Loznica', 'Loznitsa'), ('Zaječar', 'Zayechar'), ('Bujanovac', 'Booyanovats'), ('Vranje', 'Vranye'), ('Zrenjanin', 'Zrenyanin'), ('Subotica', 'Soobotitsa'), ('Bogatić', 'Bogatich'),
            ('Stepanovićevo', 'Stepanovichevo'), ('Zmajevo', 'Zmayevo'), ('Gornji Milanovac', 'Gornyi Milanovats'), ('Anja', 'Anya'), ('DW, citing', 'Deutsche Welle, citing'), ('Varadin', 'Varadeen'),
-           ('Novi Sad', 'Nawvy sudd')],   # short o ('Novee' comes out 'nohvee', 'Novvy' 'nahvee'); sudd rhymes with mud, a capital S makes it 'sood'. After the pairs above that contain the name
+           ('Novi Sad', 'Nawvy sudd'), ('Pashinyan', 'Pahsheenyahn'), ('Gyumri', 'Gyoomree'), ('Dandi', 'Dahndee'), ('Mamdani', 'Mahmdahnee')],   # short o ('Novee' comes out 'nohvee', 'Novvy' 'nahvee'); sudd rhymes with mud, a capital S makes it 'sood'. After the pairs above that contain the name
     'sr': [('11:52', '11 i 52'), ('km/h', 'kilometara na sat'), (' km', ' kilometara'), ('%', ' odsto'), ('Novi Sad–Subotica', 'Novi Sad, Subotica'), ('Beograd–Novi Sad', 'Beograd, Novi Sad')],
 }
 
@@ -77,6 +77,8 @@ def main(only):
             return list(csv.DictReader(f))
     serbian = {r['id']: r for r in read('sr', 'steps.csv')}
     rows = [{'id': r['id'], 'en': line(r), 'sr': line(serbian[r['id']])} for r in read('steps.csv')]
+    with open(os.path.join(ROOT, 'data', 'finale.json'), encoding='utf-8') as f:
+        rows.append({'id': 'finale', **json.load(f)['say']})       # the closing screen
     durf = os.path.join(ROOT, 'data', 'narration_dur.csv')
     dur = {}
     if os.path.exists(durf):

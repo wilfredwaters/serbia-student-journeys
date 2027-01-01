@@ -1,11 +1,35 @@
 // "Map your movement": where the reader ends. They tap a route of their own, anywhere in the world.
 //
-//   map taps --> dashed line --> distance, days at the students' pace, a journey about as long --> text to copy
+//   map taps --> dashed line --> distance, days at the students' pace, a journey about as long
+//            --> text to copy, a link into a maps service, or a GPX file
 //
-// Nothing is sent or stored: a plan to protest can put its author at risk.
+// Nothing is sent or stored unless the reader opens a maps service: a plan to protest can put its author at risk.
 var Plan = (function(){
 'use strict';
 var MODES = [['walk', 'On foot'], ['bike', 'By bicycle']], CLOSE_KM = 4, MAX_STOPS = 40, DAY_MS = 864e5, ALIKE = 0.25;   // ALIKE: how near in length a journey must be to be named
+// Where a plan can go on. Each takes places as [lon, lat]; most: how many it takes between start and end.
+//   0 between: the service's link has room for a start and an end only
+var MAPS = [
+  {name:'Google Maps', most:9, url:function(a, by){ return 'https://www.google.com/maps/dir/?api=1&origin=' + ll(a[0]) + '&destination=' + ll(last(a)) + (a.length > 2 ? '&waypoints=' + encodeURIComponent(a.slice(1, -1).map(ll).join('|')) : '') + '&travelmode=' + (by === 'bike' ? 'bicycling' : 'walking'); }},
+  {name:'Apple Maps', most:MAX_STOPS, url:function(a, by){ return 'https://maps.apple.com/directions?source=' + ll(a[0]) + a.slice(1, -1).map(function(p){ return '&waypoint=' + ll(p); }).join('') + '&destination=' + ll(last(a)) + '&mode=' + (by === 'bike' ? 'cycling' : 'walking'); }},
+  {name:'Yandex Maps', most:MAX_STOPS, url:function(a, by){ return 'https://yandex.com/maps/?rtext=' + a.map(ll).join('~') + '&rtt=' + (by === 'bike' ? 'bc' : 'pd'); }},
+  {name:'Baidu Maps', most:0, url:function(a){ return 'https://api.map.baidu.com/direction?origin=latlng:' + ll(a[0]) + '%7Cname:A&destination=latlng:' + ll(a[1]) + '%7Cname:B&mode=walking&region=%E5%85%A8%E5%9B%BD&output=html&coord_type=wgs84&src=webapp.esj.maps'; }},
+  {name:'Amap', most:0, url:function(a, by){ return 'https://uri.amap.com/navigation?from=' + lngLat(a[0]) + ',A&to=' + lngLat(a[1]) + ',B&mode=' + (by === 'bike' ? 'ride' : 'walk') + '&coordinate=wgs84&src=esj-maps&callnative=0'; }},
+  {name:'Bing Maps', most:MAX_STOPS, url:function(a){ return 'https://bing.com/maps/default.aspx?rtp=' + a.map(function(p){ return 'pos.' + ll(p).replace(',', '_'); }).join('~') + '&mode=W'; }},
+  {name:'HERE WeGo', most:MAX_STOPS, url:function(a, by){ return 'https://share.here.com/r/' + a.map(ll).join('/') + '?m=' + (by === 'bike' ? 'b' : 'w'); }},
+  {name:'OpenStreetMap', most:0, url:function(a, by){ return 'https://www.openstreetmap.org/directions?engine=fossgis_osrm_' + (by === 'bike' ? 'bike' : 'foot') + '&route=' + a.map(ll).join(';'); }}
+];
+var DIGITS = 5;
+function ll(p){ return p[1].toFixed(DIGITS) + ',' + p[0].toFixed(DIGITS); }
+function lngLat(p){ return p[0].toFixed(DIGITS) + ',' + p[1].toFixed(DIGITS); }
+function last(a){ return a[a.length - 1]; }
+// Start, end, and at most n places between them, evenly picked.
+function fit(a, n){
+  if(a.length - 2 <= n){ return a; }
+  var out = [a[0]];
+  for(var k = 1; k <= n; k++){ out.push(a[Math.round(k * (a.length - 1) / (n + 1))]); }
+  return out.concat([last(a)]);
+}
 var box = document.getElementById('plan'), stops = [], on = false;
 function $(s){ return box.querySelector(s); }
 
@@ -15,7 +39,8 @@ box.innerHTML = '<h2>' + L('Map your movement') + '</h2>'
   + '<ol></ol><p class="sum" aria-live="polite"></p>'
   + '<label for="p-goal">' + L('What change are you moving for?') + '</label><input id="p-goal" maxlength="160">'
   + '<p class="err" role="alert"></p><div class="acts"><button type="button" class="go" data-do="copy">' + L('Copy my plan') + '</button><button type="button" data-do="clear">' + L('Clear') + '</button></div></form>'
-  + '<p class="warn">' + L('Your plan stays on this page: nothing is sent or saved. Before you share it, think about who could use it to find you.') + '</p>';
+  + '<div class="on" hidden><h3>' + L('Take it further in') + '</h3><div class="maps"></div><p class="note left"></p><p class="note">' + L('A maps service sees the places you send it. The GPX file works in Organic Maps, OsmAnd, Komoot and most GPS devices, without telling anyone.') + '</p></div>'
+  + '<p class="warn">' + L('Your plan stays on this page unless you send it somewhere. Before you share it, think about who could use it to find you.') + '</p>';
 
 function say(s){ $('.err').textContent = s || ''; }
 function mode(){ return $('#p-mode').value; }
@@ -41,7 +66,19 @@ function show(){
     return '<li><b>' + (n + 1) + '</b><input data-n="' + n + '" maxlength="60" value="' + esc(s.name) + '" aria-label="' + L('Town {n}', {n:n + 1}) + '" placeholder="' + L('Name this place') + '"><button type="button" data-drop="' + n + '" aria-label="' + L('Remove') + '">×</button></li>';
   }).join('');
   $('.sum').textContent = sum();
+  handOff();
   if(on){ view.draft(stops.map(function(s){ return s.p; }), COLORS[mode()]); }
+}
+function handOff(){
+  var at = stops.map(function(s){ return s.p; }), short = MAPS.filter(function(m){ return at.length - 2 > m.most; });
+  $('.on').hidden = at.length < 2;
+  if(at.length < 2){ return; }
+  $('.maps').innerHTML = MAPS.map(function(m){ return '<a href="' + esc(m.url(fit(at, m.most), mode())) + '" target="_blank" rel="noopener noreferrer">' + m.name + '</a>'; }).join('') + '<button type="button" data-do="gpx">' + L('GPX file') + '</button>';
+  $('.left').textContent = short.length ? L('These leave out some places in between: {names}.', {names:short.map(function(m){ return m.name; }).join(', ')}) : '';
+}
+function gpx(){
+  return '<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="On Foot to Change" xmlns="http://www.topografix.com/GPX/1/1"><rte>' + stops.map(function(s, n){
+    return '<rtept lat="' + s.p[1].toFixed(DIGITS) + '" lon="' + s.p[0].toFixed(DIGITS) + '"><name>' + esc(s.name.trim() || L('Town {n}', {n:n + 1})) + '</name></rtept>'; }).join('') + '</rte></gpx>\n';
 }
 function add(p){
   var best = '', far = CLOSE_KM;
@@ -65,6 +102,13 @@ box.addEventListener('click', function(ev){
   if(b.dataset.drop !== undefined){ stops.splice(+b.dataset.drop, 1); return show(); }
   if(b.dataset.do === 'clear'){ stops = []; $('form').reset(); say(); return show(); }
   if(stops.length < 2){ return say(L('Tap at least two places on the map.')); }
+  if(b.dataset.do === 'gpx'){
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([gpx()], {type:'application/gpx+xml'}));
+    a.download = 'movement.gpx';
+    a.click();
+    return URL.revokeObjectURL(a.href);
+  }
   navigator.clipboard.writeText(text()).then(function(){ say(L('Copied.')); }, function(){ say(L('The browser blocked copying.')); });
 });
 

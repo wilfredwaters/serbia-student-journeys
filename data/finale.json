@@ -1,0 +1,17 @@
+{
+ "say": {
+  "en": "They were not the first to cross a map for change. In 1930, Gandhi walked 387 km to the sea at Dandi, and broke the British salt law. In 1965, marchers walked from Selma to Montgomery. That August, the Voting Rights Act became law. In 2018, Nikol Pashinyan walked from Gyumri to Yerevan. 25 days after he arrived, he was prime minister. In 2025, Zohran Mamdani walked the length of Manhattan in one night. Days later he won the primary, and in November, the city. No walk did it alone. But each of them moved. Where will you move?",
+  "sr": "Nisu bili prvi koji su prešli mapu da donesu promenu. Gandi je 1930. prešao 387 km do mora u Dandiju i prekršio britanski zakon o soli. Učesnici marša su 1965. pešačili od Selme do Montgomerija. Tog avgusta donet je Zakon o biračkim pravima. Nikol Pašinjan je 2018. pešačio od Gjumrija do Jerevana. 25 dana po dolasku bio je premijer. Zohran Mamdani je 2025. za jednu noć prešao Menhetn celom dužinom. Nekoliko dana kasnije pobedio je na stranačkim izborima, a u novembru i u gradu. Nijedan hod nije sam doneo promenu. Ali svi su krenuli. Kuda ćete vi krenuti?"
+ },
+ "cues": {
+  "en": [[0, 2.9], [3.1, 8.3], [10.3, 14.6], [18.1, 22.7], [27, 31.9], 39],
+  "sr": [[0, 3.7], [4, 9.5], [13, 18.9], [22.5, 27], [30.7, 36.9], 46.8]
+ },
+ "walks": [
+  {"id": "serbia", "en": ["Serbia", "2024–2026", "38 journeys; then a new government was voted in."], "sr": ["Srbija", "2024–2026.", "38 putovanja; zatim je izabrana nova vlast."]},
+  {"id": "dandi", "en": ["Salt March", "India, 1930", "24 days on the way, 387 km. Over 60,000 were jailed in the campaign that followed; independence came in 1947."], "sr": ["Marš soli", "Indija, 1930.", "24 dana puta, 387 km. U kampanji koja je usledila uhapšeno je preko 60.000 ljudi; nezavisnost je stigla 1947."], "ends": {"en": ["Sabarmati", "Dandi"], "sr": ["Sabarmati", "Dandi"]}},
+  {"id": "selma", "en": ["Selma to Montgomery", "United States, 1965", "5 days, 54 miles (87 km), on the third attempt. The Voting Rights Act was signed on August 6."], "sr": ["Od Selme do Montgomerija", "SAD, 1965.", "5 dana, 87 km, iz trećeg pokušaja. Zakon o biračkim pravima potpisan je 6. avgusta."], "ends": {"en": ["Selma", "Montgomery"], "sr": ["Selma", "Montgomeri"]}},
+  {"id": "yerevan", "en": ["My Step", "Armenia, 2018", "14 days, about 200 km. Serzh Sargsyan resigned on April 23; Pashinyan was elected on May 8."], "sr": ["Moj korak", "Jermenija, 2018.", "14 dana, oko 200 km. Serž Sargsjan je podneo ostavku 23. aprila; Pašinjan je izabran 8. maja."], "ends": {"en": ["Gyumri", "Yerevan"], "sr": ["Gjumri", "Jerevan"]}},
+  {"id": "newyork", "en": ["The length of Manhattan", "New York, 2025", "One night, over 8 hours and 12 miles (19 km). Mamdani won the primary on June 24 and the election on November 4."], "sr": ["Menhetn celom dužinom", "Njujork, 2025.", "Jedna noć, preko 8 sati i 19 km. Mamdani je pobedio na stranačkim izborima 24. juna i na izborima 4. novembra."], "ends": {"en": ["Inwood", "The Battery"], "sr": ["Invud", "Bateri"]}}
+ ]
+}

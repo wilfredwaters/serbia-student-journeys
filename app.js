@@ -264,7 +264,7 @@ function tick(now){
   last = now;
   var s = STEPS[Math.max(0, stepNow)], end = s.from + s.dur;
   if(t >= end && speaking(now)){ t = end - 0.001; }      // the voice is behind, at high speed or on a slow line: wait for it
-  if(t >= Trip.total){ t = Trip.total; draw(); setPlay(false); Trains.now(); $('#end').hidden = false; return; }
+  if(t >= Trip.total){ t = Trip.total; draw(); setPlay(false); Trains.now(); clip.pause(); Finale.open(narrOn); return; }
   if(now - drawnAt >= TICK_MS){ drawnAt = now; var was = stepNow; draw(); if(stepNow !== was){ voice(); } }
   requestAnimationFrame(tick);
 }
@@ -342,7 +342,7 @@ $('#end .pts').innerHTML = [['16', 'people killed by the canopy'], [String(JS.le
 $('#end').addEventListener('click', function(ev){
   var b = ev.target.closest('button');
   if(!b){ return; }
-  $('#end').hidden = true;
+  Finale.close();
   if(b.dataset.go === 'again'){ goStep(0); setPlay(true); }
   if(b.dataset.go === 'add'){ tab('add'); setPlay(false); }
   if(b.dataset.go === 'plan'){ move(); }
@@ -369,5 +369,7 @@ window.addEventListener('resize', function(){ seat(); view.size(); chart(); });
 rows();
 var first = STEPS.findIndex(function(s){ return s.id === location.hash.slice(1); });
 if(first > 0){ $('#splash').hidden = true; }
-view.ready(function(){ goStep(Math.max(0, first)); });
+// #end opens the closing scene.
+if(location.hash === '#end'){ first = STEPS.length - 1; $('#splash').hidden = true; view.ready(function(){ goStep(first); Finale.open(narrOn); }); }
+else { view.ready(function(){ goStep(Math.max(0, first)); }); }
 })();

@@ -282,6 +282,20 @@ def protests(places):
     return out
 
 
+def finale():
+    """The closing scene: its words, when each walk is told, and the walks' lines."""
+    f = json.loads((ROOT / 'data' / 'finale.json').read_text(encoding='utf-8'))
+    lines, src = json.loads((ROOT / 'data' / 'walks.json').read_text()), {r['id']: r for r in table('walks')}
+    for lang, cues in f['cues'].items():
+        flat = [x for c in cues[:-1] for x in c] + cues[-1:]
+        if flat != sorted(flat) or len(cues) != len(f['walks']) + 1 or flat[-1] > voices()[('finale', lang)]:
+            raise ValueError(f'finale: cues out of order in {lang}')
+    for w in f['walks']:
+        if w['id'] in lines:
+            w.update(line=lines[w['id']]['line'], src=links(src[w['id']]['source']))
+    return {'cues': f['cues'], 'walks': f['walks'], 'clip': clip_versions('finale')}
+
+
 def main():
     places = {r['name']: [round(float(r['lon']), 5), round(float(r['lat']), 5)] for r in table('places')}
     js = journeys(places)
@@ -292,7 +306,7 @@ def main():
     for s in rail:
         w = works[s['id']]
         s.update(name=w['name'], start=w['start'], end=w['end'], line=[[round(x, 4), round(y, 4)] for x, y in simplify(s['line'])])
-    data = {'trains': trains(rail), 'steps': st, 'journeys': js, 'rail': rail, 'media': media({s['id'] for s in st}, places), 'places': places, 'election': election(), 'protests': protests(places), 'dayH': DAY_H}
+    data = {'trains': trains(rail), 'steps': st, 'journeys': js, 'rail': rail, 'media': media({s['id'] for s in st}, places), 'places': places, 'election': election(), 'protests': protests(places), 'finale': finale(), 'dayH': DAY_H}
     (ROOT / 'data.js').write_text('// Built by tools/build.py; edit data/ instead.\nwindow.DATA = ' + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ';\n')
     stamp()
     print(f'{len(st)} stops, {len(js)} journeys, {sum(j["km"] for j in js):,} km, {len(data["media"])} media, data.js {(ROOT / "data.js").stat().st_size // 1024} KB')

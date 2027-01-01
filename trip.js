@@ -9,6 +9,7 @@
 //   Trip.spot(j, km)        {p, line}: the place that far along, and the line up to it
 //   Trip.shot(at)           {key, journeys | rail | places | goal}: what the camera shows, from the shots column of data/steps.csv
 //   m.at, m.day, m.n        when each picture of DATA.media appears (seconds), its date, its place in that order
+//   Trip.measure(x)         x with the lengths Trip.part needs along x.line
 //   Trip.built(section, d)  share of a railway section built by a date, 0 to 1
 //
 // A stop told in parts (the parts column) runs the calendar once for each: what happened "meanwhile" plays when it is told.
@@ -126,6 +127,7 @@ return {
   total:total, LEAD:LEAD, HOLD:HOLD, VOICE_LEAD_S:VOICE_LEAD_S, at:at, shot:shot, km:km, partOf:partOf, journey:byId, DAY_MS:DAY_MS,
   start:function(i){ return DATA.steps[i].from; },
   spot:function(j, k){ return cut(j.line, j.at, Math.min(1, k / j.km)); },
+  measure:function(x){ x.at = along(x.line); return x; },
   part:function(s, share){ return cut(s.line, s.at, share).line; },
   built:function(s, d){ return Math.max(0, Math.min(1, (d - s.t0) / (s.t1 - s.t0))); },
   dist:dist
