@@ -1,0 +1,72 @@
+"""The build refuses bad rows and keeps people in the right place at the right time.
+
+    python3 tests/test_build.py
+"""
+import json, sys, unittest
+from datetime import date
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tools'))
+import build
+
+
+def row(via, start='2025-01-01', end='2025-01-02', mode='walk'):
+    return {'id': 'x', 'mode': mode, 'start': start, 'end': end, 'via': via}
+
+
+class Anchors(unittest.TestCase):
+    def test_night_stop_is_reached_by_the_end_of_its_day(self):
+        _, guessed, got = build.anchors(row('A;B@2025-01-01;C@2025-01-02'), [30, 20])
+        self.assertEqual(got, [[0, 0], [9, 30], [18, 50]])
+        self.assertFalse(guessed)
+
+    def test_last_stop_of_a_day_wins(self):
+        self.assertEqual(build.anchors(row('A;B@2025-01-01;C@2025-01-01;D'), [10, 10, 10])[2], [[0, 0], [9, 20], [18, 30]])
+
+    def test_missing_start_is_estimated(self):
+        start, guessed, _ = build.anchors(row('A;B', start=''), [60])
+        self.assertEqual((start, guessed), (date(2024, 12, 31), True))     # 60 km at 25 km a day: three days
+
+    def test_stops_out_of_order_are_refused(self):
+        with self.assertRaises(ValueError):
+            build.anchors(row('A;B@2025-01-03;C@2025-01-02', end='2025-01-04'), [10, 10])
+
+
+class Parts(unittest.TestCase):
+    def test_sources_need_https(self):
+        with self.assertRaises(ValueError):
+            build.links('Paper|http://example.org')
+
+    def test_every_source_of_a_row_is_kept(self):
+        self.assertEqual(len(build.links('A|https://a.org;B|https://b.org')), 2)
+
+    def test_simplify_keeps_the_ends(self):
+        line = [[20, 45], [20.00001, 45.1], [20, 45.2]]
+        self.assertEqual(build.simplify(line), [line[0], line[2]])
+
+
+class Data(unittest.TestCase):
+    def setUp(self):
+        text = (ROOT / 'data.js').read_text()
+        self.d = json.loads(text[text.index('{'):text.rindex(';')])
+
+    def test_no_one_walks_faster_than_people_can(self):
+        most = {'walk': 7, 'bike': 20, 'run': 14}                        # km an hour over a 9-hour day
+        for j in self.d['journeys']:
+            for a, b in zip(j['anchors'], j['anchors'][1:]):
+                self.assertLessEqual((b[1] - a[1]) / (b[0] - a[0]), most[j['mode']], (j['id'], a, b))
+
+    def test_every_stop_has_both_voices(self):
+        for s in self.d['steps']:
+            for lang in ('en', 'sr'):
+                self.assertGreater(s['voice'][lang], 0, s['id'])
+                self.assertTrue((ROOT / 'audio' / lang / f'{s["id"]}.mp3').exists(), s['id'])
+
+    def test_every_photo_is_credited(self):
+        for m in self.d['media']:
+            self.assertTrue(m['by'] and m['lic'] and m['url'].startswith('https://'), m['src'])
+
+
+if __name__ == '__main__':
+    unittest.main()

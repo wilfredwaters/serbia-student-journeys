@@ -1,0 +1,171 @@
+// The only file that talks to MapLibre.
+//
+//   view.ready(fn)           once the layers exist
+//   view.stop(step, done)    a new stop: its towns, the earlier journeys in gray, the crosshair
+//   view.draw(parts)         [{j, p, line, moving}] the journeys of this stop, as far as they are
+//   view.rail(list)          [{line, state}] plan, built or open
+//   view.media(list, newest, pick)   a dot for each item seen; the newest as a picture
+//   view.frame(step)         camera on the stop        view.hands(fn)  the reader moved the map
+//   view.show(layer, on)  view.mode(mode, on)  view.base(name)  view.shape(type)
+//   view.draft(points, color)  view.onTap(fn)          the form's own line; map taps
+var COLORS = {walk:'#d7263d', bike:'#1f6fd1', run:'#d96a00'};
+var ICONS = {   // Material Icons, Apache License 2.0
+  walk:'M13.5 5.5c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zM9.8 8.9L7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3C14.8 12 16.8 13 19 13v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1L6 8.3V13h2V9.6l1.8-.7',
+  bike:'M15.5 5.5c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zM5 12c-2.8 0-5 2.2-5 5s2.2 5 5 5 5-2.2 5-5-2.2-5-5-5zm0 8.5c-1.9 0-3.5-1.6-3.5-3.5s1.6-3.5 3.5-3.5 3.5 1.6 3.5 3.5-1.6 3.5-3.5 3.5zm5.8-10l2.4-2.4.8.8c1.3 1.3 3 2.1 5.1 2.1V9c-1.5 0-2.7-.6-3.6-1.5l-1.9-1.9c-.5-.4-1-.6-1.6-.6s-1.1.2-1.4.6L7.8 8.4c-.4.4-.6.9-.6 1.4 0 .6.2 1.1.6 1.4L11 14v5h2v-6.2l-2.2-2.3zM19 12c-2.8 0-5 2.2-5 5s2.2 5 5 5 5-2.2 5-5-2.2-5-5-5zm0 8.5c-1.9 0-3.5-1.6-3.5-3.5s1.6-3.5 3.5-3.5 3.5 1.6 3.5 3.5-1.6 3.5-3.5 3.5z',
+  run:'M13.49 5.48c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm-3.6 13.9l1-4.4 2.1 2v6h2v-7.5l-2.1-2 .6-3c1.3 1.5 3.3 2.5 5.5 2.5v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1l-5.2 2.2v4.7h2v-3.4l1.8-.7-1.6 8.1-4.9-1-.4 2 7 1.4z'
+};
+function icon(mode){ return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICONS[mode] + '"/></svg>'; }
+// Cities the reader's language has its own name for; the data keeps the local one.
+var EXONYMS = {
+  en:{Beograd:'Belgrade', 'Novi Sad station':'Novi Sad', Wien:'Vienna', 'München':'Munich', Bruxelles:'Brussels'},
+  sr:{'Novi Sad station':'Novi Sad', Budapest:'Budimpešta', Wien:'Beč', 'München':'Minhen', Bruxelles:'Brisel', Strasbourg:'Strazbur', Stuttgart:'Štutgart', Karlsruhe:'Karlsrue', Augsburg:'Augzburg',
+    Linz:'Linc', Salzburg:'Salcburg', Graz:'Grac', 'Győr':'Đer', Luxembourg:'Luksemburg', 'Liège':'Lijež'}
+};
+function town(n){ return EXONYMS[LANG][n] || n; }
+function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'}[c]; }); }
+
+var view = (function(){
+'use strict';
+var ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+var ANCHORS = ['Beograd', 'Novi Sad', 'Subotica', 'Niš', 'Budapest'];        // always named
+var LAYERS = {journeys:['live-case', 'live'], past:['past'], rail:['rail-plan', 'rail-built', 'rail-open', 'rail-ties'], towns:['towns', 'town-dots'], media:['media']};
+var PLACE_ZOOM = 10.5, STATION_ZOOM = 15, MAX_ZOOM = 10.5, GLIDE_MS = 1800;
+var calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+var ROUND = {'line-cap':'round', 'line-join':'round'};
+function set(features){ return {type:'FeatureCollection', features:features}; }
+function line(c, p){ return {type:'Feature', properties:p || {}, geometry:{type:'LineString', coordinates:c}}; }
+function dot(c, p){ return {type:'Feature', properties:p || {}, geometry:{type:'Point', coordinates:c}}; }
+function source(){ return {type:'geojson', data:set([])}; }
+var byMode = ['match', ['get', 'mode'], 'walk', COLORS.walk, 'bike', COLORS.bike, COLORS.run];
+function wide(a, b, c){ return ['interpolate', ['linear'], ['zoom'], 4, a, 8, b, 13, c]; }
+
+var map = new maplibregl.Map({
+  container:'map', pixelRatio:Math.min(window.devicePixelRatio || 1, 1.5), center:[20.4, 45.6], zoom:6, attributionControl:{compact:true},
+  style:{version:8, glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+    sources:{
+      openmaptiles:Object.assign({attribution:'OpenFreeMap © OpenMapTiles, data © OpenStreetMap contributors · Routes: OSRM, FOSSGIS'}, BASEMAP.sources.openmaptiles),
+      sat:{type:'raster', tiles:[ESRI], tileSize:256, maxzoom:19, attribution:'Imagery: Esri, Maxar, Earthstar Geographics'},
+      past:source(), live:source(), rail:source(), towns:source(), media:source(), draft:source()
+    },
+    layers:BASEMAP.layers.concat([
+      {id:'sat', type:'raster', source:'sat', layout:{visibility:'none'}},
+      {id:'past', type:'line', source:'past', layout:ROUND, paint:{'line-color':'#7d828a', 'line-width':wide(1, 1.8, 3), 'line-opacity':.65}},
+      {id:'rail-plan', type:'line', source:'rail', filter:['==', ['get', 'state'], 'plan'], paint:{'line-color':'#6b6f76', 'line-width':2.5, 'line-dasharray':[2, 1.6]}},
+      {id:'rail-built', type:'line', source:'rail', filter:['==', ['get', 'state'], 'built'], paint:{'line-color':'#6b6f76', 'line-width':wide(3, 4, 7)}},
+      {id:'rail-open', type:'line', source:'rail', filter:['==', ['get', 'state'], 'open'], paint:{'line-color':'#0a7d4b', 'line-width':wide(3, 5, 8)}},
+      {id:'rail-ties', type:'line', source:'rail', filter:['!=', ['get', 'state'], 'plan'], paint:{'line-color':'#fff', 'line-width':wide(1, 1.8, 3), 'line-dasharray':[2, 2]}},
+      {id:'live-case', type:'line', source:'live', layout:ROUND, paint:{'line-color':'#fff', 'line-width':wide(5, 7, 10)}},
+      {id:'live', type:'line', source:'live', layout:ROUND, paint:{'line-color':byMode, 'line-width':wide(3, 4.5, 7)}},
+      {id:'draft', type:'line', source:'draft', filter:['==', ['geometry-type'], 'LineString'], layout:ROUND, paint:{'line-color':['get', 'color'], 'line-width':4, 'line-dasharray':[1, 1.6]}},
+      {id:'draft-dots', type:'circle', source:'draft', filter:['==', ['geometry-type'], 'Point'], paint:{'circle-radius':7, 'circle-color':['get', 'color'], 'circle-stroke-color':'#fff', 'circle-stroke-width':2}},
+      {id:'town-dots', type:'circle', source:'towns', paint:{'circle-radius':['case', ['get', 'goal'], 6, 3.5], 'circle-color':'#fff', 'circle-stroke-color':'#1d1d1f', 'circle-stroke-width':2}},
+      {id:'media', type:'circle', source:'media', paint:{'circle-radius':6, 'circle-color':['case', ['==', ['get', 'type'], 'yt'], '#1d1d1f', '#ffc800'], 'circle-stroke-color':'#fff', 'circle-stroke-width':2}},
+      {id:'towns', type:'symbol', source:'towns', layout:{'text-field':['get', 'name'], 'text-font':['Noto Sans Bold'], 'text-size':['case', ['get', 'goal'], 16, 13],
+        'symbol-sort-key':['get', 'rank'], 'text-variable-anchor':['top', 'bottom', 'left', 'right', 'top-left', 'top-right', 'bottom-left', 'bottom-right'], 'text-radial-offset':.9, 'text-justify':'auto', 'text-padding':4},
+        paint:{'text-color':'#1d1d1f', 'text-halo-color':'#fff', 'text-halo-width':2}}
+    ])}
+});
+window.map = map;
+map.addControl(new maplibregl.NavigationControl({showCompass:false}), 'bottom-right');
+map.addControl(new maplibregl.GeolocateControl({fitBoundsOptions:{maxZoom:10}}), 'bottom-right');
+
+var ready = false, waiting = [], off = {}, movers = {}, cross = null, shot = null, shotOf = null, dots = -1, pickMedia = function(){}, tap = null, handsFn = function(){};
+map.on('load', function(){
+  map.getContainer().querySelector('.maplibregl-ctrl-attrib').classList.remove('maplibregl-compact-show');
+  ready = true;
+  waiting.forEach(function(fn){ fn(); });
+});
+['dragstart', 'zoomstart', 'rotatestart'].forEach(function(e){ map.on(e, function(ev){ if(ev.originalEvent){ handsFn(); } }); });
+map.on('click', function(ev){
+  if(tap){ return tap([+ev.lngLat.lng.toFixed(5), +ev.lngLat.lat.toFixed(5)]); }
+  var hit = map.queryRenderedFeatures(ev.point, {layers:['media']})[0];
+  if(hit){ pickMedia(hit.properties.n); }
+});
+map.on('mousemove', function(ev){ map.getCanvas().style.cursor = tap ? 'crosshair' : ready && map.queryRenderedFeatures(ev.point, {layers:['media']}).length ? 'pointer' : ''; });
+
+function put(id, features){ map.getSource(id).setData(set(features)); }
+function marker(cls, html, p, anchor){
+  var el = document.createElement('div');
+  el.innerHTML = '<div class="' + cls + '">' + html + '</div>';     // MapLibre owns the outer element's transform
+  return new maplibregl.Marker({element:el, anchor:anchor || 'center'}).setLngLat(p).addTo(map);
+}
+
+function stop(step, earlier){
+  put('past', earlier.filter(function(j){ return !off[j.mode]; }).map(function(j){ return line(j.line); }));
+  var seen = {}, list = [];
+  function add(name, p, rank){ var n = town(name); if(!seen[n]){ seen[n] = 1; list.push(dot(p, {name:n, goal:rank === 0, rank:rank})); } }
+  add(step.place, step.p, 0);
+  step.js.forEach(function(j){ add(j.stops[0].n, j.stops[0].p, 1); });
+  if(step.place !== 'Novi Sad station' || step.js.length || step.kind === 'rail'){ ANCHORS.forEach(function(n){ add(n, DATA.places[n], 2); }); }
+  step.js.forEach(function(j){ j.stops.forEach(function(s){ add(s.n, s.p, s.d ? 3 : s.g ? 5 : 4); }); });
+  put('towns', list);
+  if(cross){ cross.remove(); }
+  cross = marker('cross', '<svg viewBox="0 0 96 96"><g fill="none" stroke="#e00" stroke-width="4"><circle cx="48" cy="48" r="30"/><path d="M48 2v30M48 64v30M2 48h30M64 48h30"/></g></svg>', step.p);
+  var mine = cross;
+  setTimeout(function(){ mine.remove(); }, 3600);
+}
+function draw(parts){
+  parts = parts.filter(function(x){ return !off[x.j.mode]; });
+  put('live', parts.filter(function(x){ return x.line.length > 1; }).map(function(x){ return line(x.line, {mode:x.j.mode}); }));
+  var keep = {};
+  parts.forEach(function(x){
+    if(!x.moving || off.journeys){ return; }
+    keep[x.j.id] = 1;
+    if(!movers[x.j.id]){ movers[x.j.id] = marker('mover', icon(x.j.mode), x.p); movers[x.j.id].getElement().firstChild.style.setProperty('--c', COLORS[x.j.mode]); }
+    movers[x.j.id].setLngLat(x.p);
+  });
+  Object.keys(movers).forEach(function(id){ if(!keep[id]){ movers[id].remove(); delete movers[id]; } });
+}
+function media(list, newest, pick){
+  pickMedia = pick;
+  if(list.length !== dots){ dots = list.length; put('media', list.map(function(m){ return dot(m.p, {n:m.n, type:m.type}); })); }
+  if(off.media){ newest = null; }
+  if(newest === shotOf){ return; }
+  if(shot){ shot.remove(); shot = null; }
+  shotOf = newest;
+  if(!newest){ return tie(); }
+  shot = document.createElement('div');
+  shot.id = 'shot';
+  shot.innerHTML = '<button type="button" class="shot" aria-label="' + esc(newest.cap) + '">' + (newest.type === 'photo' ? '<img alt="" src="' + newest.src + '">' : '<span class="v">' + esc(newest.by) + '</span>') + '</button>';
+  shot.onclick = function(){ pick(newest.n); };
+  map.getContainer().appendChild(shot);
+  tie();
+}
+// A line from the picture to the place it shows.
+var lead = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+lead.id = 'lead';
+lead.innerHTML = '<line/><circle r="9"/>';
+map.getContainer().appendChild(lead);
+function tie(){
+  lead.style.display = shot && shot.offsetHeight ? '' : 'none';
+  if(!shot){ return; }
+  var p = map.project(shotOf.p), l = lead.firstChild, c = lead.lastChild;
+  l.setAttribute('x1', shot.offsetLeft + shot.offsetWidth); l.setAttribute('y1', shot.offsetTop + 12);
+  l.setAttribute('x2', p.x); l.setAttribute('y2', p.y);
+  c.setAttribute('cx', p.x); c.setAttribute('cy', p.y);
+}
+map.on('move', tie);
+map.on('resize', tie);
+function frame(step){
+  var pts = step.js.reduce(function(a, j){ return a.concat(j.line); }, []), box = map.getContainer(), small = box.clientWidth < 700;
+  if(!step.js.length && step.kind === 'rail' && step.id !== 'station' && step.id !== 'reopen'){ pts = DATA.rail.reduce(function(a, s){ return step.rail[s.id] && (step.id !== 'open2' || s.id !== 'hu') ? a.concat(s.line) : a; }, []); }
+  if(!pts.length){ return map.flyTo({center:step.p, zoom:step.place === 'Novi Sad station' ? STATION_ZOOM : PLACE_ZOOM, duration:calm ? 0 : GLIDE_MS, essential:true}); }
+  var b = pts.reduce(function(b, p){ return b.extend(p); }, new maplibregl.LngLatBounds(pts[0], pts[0]));
+  var h = box.clientHeight, w = box.clientWidth;
+  map.fitBounds(b, {padding:{top:small ? Math.min(document.getElementById('hud').offsetHeight + 16, h * .36) : Math.min(80, h * .18), bottom:Math.min(50, h * .12), left:Math.min(small ? 24 : 70, w * .1), right:Math.min(small ? 50 : 130, w * .16)}, maxZoom:MAX_ZOOM, duration:calm ? 0 : GLIDE_MS, essential:true});
+}
+function show(layer, on){ off[layer] = !on; LAYERS[layer].forEach(function(id){ map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none'); }); }
+return {
+  ready:function(fn){ if(ready){ fn(); } else { waiting.push(fn); } },
+  stop:stop, draw:draw, media:media, frame:frame, show:show,
+  rail:function(list){ put('rail', list.map(function(x){ return line(x.line, {state:x.state}); })); },
+  mode:function(m, on){ off[m] = !on; },
+  base:function(n){ map.setLayoutProperty('sat', 'visibility', n === 'sat' ? 'visible' : 'none'); },
+  shape:function(t){ map.setProjection({type:t}); },
+  hands:function(fn){ handsFn = fn; },
+  draft:function(pts, color){ put('draft', (pts.length > 1 ? [line(pts, {color:color})] : []).concat(pts.map(function(p){ return dot(p, {color:color}); }))); },
+  onTap:function(fn){ tap = fn; },
+  go:function(p){ map.easeTo({center:p, zoom:Math.max(map.getZoom(), 8), duration:calm ? 0 : 600}); },
+  size:function(){ map.resize(); }
+};
+})();

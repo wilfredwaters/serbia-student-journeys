@@ -1,0 +1,23 @@
+# On every push: the data builds and matches data.js, the code parses, every string has Serbian,
+# and the build tests pass. It does not test the page in a browser.
+name: check
+on: [push, pull_request]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Build data.js; it must match the committed files
+        run: python3 tools/build.py && git diff --exit-code data.js index.html
+      - name: Python compiles
+        run: python3 -m py_compile tools/*.py tools/ci/*.py tests/*.py
+      - name: JavaScript parses
+        run: for f in *.js; do node --check "$f"; done
+      - name: Every string has Serbian
+        run: python3 tools/ci/strings.py
+      - name: Build tests
+        run: python3 tests/test_build.py

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>On Foot to Change: Serbia's Student Journeys, 2024–2026</title>
+<meta name="description" content="The walks, rides and relay runs of Serbia's students, from the Novi Sad station disaster to their election win, replayed on a map beside the railway being built.">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="style.css?v=8d126aca">
+<script src="i18n-sr.js?v=66bae6a3"></script>
+<script src="i18n.js?v=df60615b"></script>
+</head>
+<body>
+<div id="map">
+  <div id="hud"><div class="date"></div><div class="sums"></div><div id="now"></div></div>
+  <button id="follow" type="button" hidden>Follow the story</button>
+</div>
+<button id="grab" type="button" aria-label="Drag or tap to resize the map"><span></span></button>
+<div id="sheet">
+  <aside id="feed" class="tab-m" aria-label="Photos and videos, newest first"><h2>Photos and videos</h2><p class="note">They appear here, newest first, as the journeys pass them.</p><div id="past"></div></aside>
+  <section id="strip" aria-label="Timeline">
+    <div id="controls">
+      <button id="back" type="button" title="Previous stop" aria-label="Previous stop">⏮</button>
+      <button id="play" type="button">▶ Play</button>
+      <button id="next" type="button" title="Next stop" aria-label="Next stop">⏭</button>
+      <button id="restart" type="button" title="Start again" aria-label="Start again">↺</button>
+      <button id="narr" type="button" aria-pressed="true" title="Narration on or off" aria-label="Narration on or off">🔊</button>
+      <span id="tip"></span>
+    </div>
+    <canvas id="chart" tabindex="0" role="slider" aria-label="Timeline. Drag, or use the left and right arrow keys to change stop."></canvas>
+  </section>
+  <aside id="panel">
+    <div id="head">
+      <div class="top"><a href="https://wilfredwaters.github.io/gis-for-equity/">← Other ESJ Apps</a><span><button type="button" class="lang"></button> <button type="button" id="tourBtn">App tutorial</button></span></div>
+      <nav id="tabs" role="tablist">
+        <button type="button" role="tab" data-tab="story" aria-selected="true">Story</button>
+        <button type="button" role="tab" data-tab="feed" class="phone" aria-selected="false">Media</button>
+        <button type="button" role="tab" data-tab="list" aria-selected="false">Journeys</button>
+        <button type="button" role="tab" data-tab="layers" aria-selected="false">Layers</button>
+        <button type="button" role="tab" data-tab="add" aria-selected="false">+ Add</button>
+        <button type="button" role="tab" data-tab="about" aria-selected="false">About</button>
+      </nav>
+    </div>
+    <div id="story" class="tab" role="tabpanel"></div>
+    <div id="list" class="tab" role="tabpanel" hidden><div id="search"></div><div id="rows"></div></div>
+    <div id="layers" class="tab" role="tabpanel" hidden>
+      <div class="lay"><label><input type="checkbox" data-layer="journeys" checked> Journeys</label>
+        <div class="cats">
+          <button type="button" data-mode="walk" aria-pressed="true"><i style="--c:var(--walk)"></i>On foot</button>
+          <button type="button" data-mode="bike" aria-pressed="true"><i style="--c:var(--bike)"></i>By bicycle</button>
+          <button type="button" data-mode="run" aria-pressed="true"><i style="--c:var(--run)"></i>Relay run</button>
+        </div></div>
+      <div class="lay"><label><input type="checkbox" data-layer="past" checked> Earlier journeys, in gray</label></div>
+      <div class="lay"><label><input type="checkbox" data-layer="rail" checked> Belgrade–Budapest railway</label>
+        <p class="key"><i class="k-plan"></i>Under construction<br><i class="k-built"></i>Built<br><i class="k-open"></i>Open to passengers</p></div>
+      <div class="lay"><label><input type="checkbox" data-layer="towns" checked> Town names</label></div>
+      <div class="lay"><label><input type="checkbox" data-layer="media" checked> Photos and videos</label></div>
+      <div class="lay"><label>Background <select id="base"><option value="plain">Street map</option><option value="sat">Satellite</option></select></label></div>
+      <div class="lay"><label>World <select id="shape"><option value="mercator">Flat map</option><option value="globe">Globe</option></select></label></div>
+    </div>
+    <div id="add" class="tab" role="tabpanel" hidden></div>
+    <div id="about" class="tab" role="tabpanel" hidden></div>
+  </aside>
+</div>
+<div id="splash"><div class="sp">
+  <button type="button" class="lang"></button>
+  <h1>On Foot to Change</h1>
+  <p>On 1 November 2024 a canopy fell at Novi Sad's recently renovated railway station and killed 16 people. Serbia's students asked who was responsible, and walked, cycled and ran across the country and to Brussels with the question.</p>
+  <p data-l>This map replays <b id="spN"></b> of those journeys, up to the election their list won in October 2026, beside the railway that was being built.</p>
+  <div class="spB"><button type="button" class="go" data-go="play">▶ Play</button><button type="button" data-go="explore">Explore</button><button type="button" data-go="tour">App tutorial</button></div>
+  <div class="spCh"></div>
+  <p class="note">Routes are reconstructed: the towns come from news reports and the students' announcements; the roads between them are computed.</p>
+</div></div>
+<div id="end" hidden><div class="in"><button type="button" class="x" aria-label="Close">×</button><h2>From a fallen canopy to a change of government</h2><div class="pts"></div><div class="spB"><button type="button" class="go" data-go="again">↺ Watch again</button><button type="button" data-go="add">+ Add a missing journey</button></div></div></div>
+<dialog id="box" aria-label="Photo or video"><div class="view"></div><p></p><button type="button" data-go="-1" aria-label="Previous">‹</button><button type="button" data-go="1" aria-label="Next">›</button><button type="button" data-go="0" aria-label="Close">×</button></dialog>
+<script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
+<script src="dock.js?v=f0934e4b"></script>
+<script src="search.js?v=7d931c3d"></script>
+<script src="tour.js?v=dee46069"></script>
+<script src="data.js?v=9f841142"></script>
+<script src="basemap.js?v=6caa9b04"></script>
+<script src="trip.js?v=86fdb72f"></script>
+<script src="map.js?v=7a344a1f"></script>
+<script src="add.js?v=3cf6f172"></script>
+<script src="about.js?v=bd5f23c1"></script>
+<script src="app.js?v=3c17f019"></script>
+<script src="grab.js?v=ec5fa71d"></script>
+</body>
+</html>

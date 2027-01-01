@@ -1,0 +1,202 @@
+"""Build data.js from the tables in data/ and stamp index.html's file versions.
+
+  python3 tools/build.py
+
+Journeys move only by day, 09:00 to 18:00. A stop with a date is reached by the
+end of that day; between two dated stops the pace is even. So each journey is a
+line plus "anchors": [active hours since the start, km along the line].
+"""
+import csv, hashlib, json, math, re
+from datetime import date, timedelta
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+DAY_H = 9                                          # active hours in a day, 09:00 to 18:00
+PACE_KM = {'walk': 25, 'bike': 90, 'run': 110}     # a day, only where no start date is reported
+EARTH_KM = 6371.0088
+SIMPLE_M = 40                                      # route points closer than this to the line are dropped
+MODES = tuple(PACE_KM)
+KINDS = ('rail', 'event', 'walk', 'bike', 'run')
+MEDIA = ('yt', 'photo')
+
+
+def table(name):
+    """Rows of data/<name>.csv; a row with too many or too few cells is refused."""
+    with open(ROOT / 'data' / f'{name}.csv', encoding='utf-8', newline='') as f:
+        rows = list(csv.DictReader(f))
+    for r in rows:
+        if None in r or None in r.values():
+            raise ValueError(f'{name}.csv: wrong number of cells in {r}')
+    return rows
+
+
+def serbian(name, key):
+    """data/sr/<name>.csv by its key column: the Serbian of data/<name>.csv."""
+    return {r[key]: {k: v for k, v in r.items() if k != key} for r in table(f'sr/{name}')}
+
+
+def voices():
+    """Length in seconds of each narration clip: {(stop, language): s}."""
+    path = ROOT / 'data' / 'narration_dur.csv'
+    return {(r['id'], r['lang']): float(r['s']) for r in table('narration_dur')} if path.exists() else {}
+
+
+def links(cell):
+    """'Name|url;Name|url' as [[name, url], ...]."""
+    out = [x.split('|', 1) for x in cell.split(';') if x.strip()]
+    for x in out:
+        if len(x) != 2 or not x[1].startswith('https://'):
+            raise ValueError(f'bad source: {x}')
+    return out
+
+
+def km(a, b):
+    """Great-circle distance between two [lon, lat] points."""
+    x1, y1, x2, y2 = map(math.radians, (*a, *b))
+    h = math.sin((y2 - y1) / 2) ** 2 + math.cos(y1) * math.cos(y2) * math.sin((x2 - x1) / 2) ** 2
+    return 2 * EARTH_KM * math.asin(math.sqrt(h))
+
+
+def simplify(line, tol_m=SIMPLE_M):
+    """Douglas-Peucker on a local flat plane, without recursion."""
+    if len(line) < 3:
+        return line
+    kx = 111320 * math.cos(math.radians(line[0][1]))
+    pts = [(x * kx, y * 110540) for x, y in line]
+    keep, todo = {0, len(line) - 1}, [(0, len(line) - 1)]
+    while todo:
+        a, b = todo.pop()
+        (ax, ay), (bx, by) = pts[a], pts[b]
+        dx, dy = bx - ax, by - ay
+        size = math.hypot(dx, dy)
+        far, at = 0, None
+        for i in range(a + 1, b):
+            px, py = pts[i][0] - ax, pts[i][1] - ay
+            d = abs(px * dy - py * dx) / size if size else math.hypot(px, py)
+            if d > far:
+                far, at = d, i
+        if far > tol_m:
+            keep.add(at)
+            todo += [(a, at), (at, b)]
+    return [line[i] for i in sorted(keep)]
+
+
+def stops(via):
+    """'~Town@2025-01-30;...' as [(town, guessed, date or None), ...]."""
+    out = []
+    for part in via.split(';'):
+        name, _, day = part.strip().partition('@')
+        out.append((name.lstrip('~'), name.startswith('~'), date.fromisoformat(day) if day else None))
+    return out
+
+
+def anchors(row, legs):
+    """The start day and [[active hours, km], ...] of a journey."""
+    st, end = stops(row['via']), date.fromisoformat(row['end'])
+    at = [0]
+    for leg in legs:
+        at.append(at[-1] + leg)
+    guessed = not row['start']
+    dated = [(d, k) for (_, _, d), k in zip(st, at) if d and k > 0]
+    dated = [x for x in dated if x[0] != end] + [(end, at[-1])]
+    last = {d: k for d, k in dated}                # several stops on one day: the last one ends it
+    if guessed:
+        first, k = min(last.items())
+        start = first - timedelta(days=math.ceil(k / PACE_KM[row['mode']]) - 1)
+    else:
+        start = date.fromisoformat(row['start'])
+    out = [[0, 0]] + [[((d - start).days + 1) * DAY_H, round(k, 1)] for d, k in sorted(last.items())]
+    for a, b in zip(out, out[1:]):
+        if b[0] <= a[0] or b[1] <= a[1]:
+            raise ValueError(f'{row["id"]}: stops out of order at {b}')
+    return start, guessed, out
+
+
+def journeys(places):
+    out, sr = [], serbian('journeys', 'id')
+    for r in table('journeys'):
+        if r['mode'] not in MODES:
+            raise ValueError(f'{r["id"]}: unknown mode {r["mode"]}')
+        route = json.loads((ROOT / 'data' / 'routes' / f'{r["id"]}.json').read_text())
+        st = stops(r['via'])
+        if [s[0] for s in st] != route['via']:
+            raise ValueError(f'{r["id"]}: the route was built for other towns; run tools/route.py')
+        start, guessed, anch = anchors(r, route['legs_km'])
+        line = simplify(route['line'])
+        at = [0]
+        for leg in route['legs_km']:
+            at.append(at[-1] + leg)
+        out.append({
+            'id': r['id'], 'mode': r['mode'], 'title': r['title'], 'people': r['people'], 'goal': r['goal'],
+            'start': start.isoformat(), 'end': r['end'], 'guessed': guessed, 'basis': r['basis'],
+            'km': round(at[-1]), 'anchors': anch, 'line': [[round(x, 4), round(y, 4)] for x, y in line],
+            'stops': [{'n': n, 'g': g, 'd': d.isoformat() if d else '', 'km': round(k, 1), 'p': places[n]}
+                      for (n, g, d), k in zip(st, at)],
+            'src': links(r['sources']), 'sr': sr[r['id']],
+        })
+    return out
+
+
+def steps(known, places):
+    out, before, used = [], '', set()
+    sr, said = serbian('steps', 'id'), voices()
+    for r in table('steps'):
+        ids = [x for x in r['journeys'].split(';') if x]
+        for x in ids:
+            if x not in known:
+                raise ValueError(f'{r["id"]}: unknown journey {x}')
+            if known[x]['start'] < r['start'] or known[x]['end'] > r['end']:
+                raise ValueError(f'{r["id"]}: {x} runs outside the stop ({known[x]["start"]} to {known[x]["end"]})')
+        if r['kind'] not in KINDS or r['start'] <= before or r['end'] < r['start']:
+            raise ValueError(f'{r["id"]}: bad kind or dates')
+        before = r['end']
+        used.update(ids)
+        out.append({'id': r['id'], 'start': r['start'], 'end': r['end'], 'kind': r['kind'], 'title': r['title'],
+                    'place': r['place'], 'p': places[r['place']], 'journeys': ids,
+                    'rail': dict(x.split(':') for x in r['rail'].split(';')), 'text': r['text'], 'src': links(r['sources']),
+                    'sr': sr[r['id']], 'voice': {lang: said.get((r['id'], lang), 0) for lang in ('en', 'sr')}})
+    if used != set(known):
+        raise ValueError(f'journeys in no stop: {set(known) - used}')
+    return out
+
+
+def media(ids, places):
+    out, sr = [], serbian('media', 'src')
+    for r in table('media'):
+        if r['step'] not in ids or r['type'] not in MEDIA:
+            raise ValueError(f'media: {r}')
+        if r['type'] == 'photo' and not (ROOT / r['src']).exists():
+            raise ValueError(f'media: no file {r["src"]}')
+        p = [float(r['lon']), float(r['lat'])] if r['lon'] else places[r['place']]
+        out.append({'step': r['step'], 'type': r['type'], 'src': r['src'], 'date': r['date'], 'place': r['place'], 'p': p,
+                    'cap': r['caption'], 'by': r['by'], 'lic': r['license'], 'url': r['url'], 'w': int(r['w'] or 0), 'h': int(r['h'] or 0), 'sr': sr[r['src']]})
+    return out
+
+
+def stamp():
+    """Put each local file's hash in index.html, so browsers never mix versions."""
+    page = ROOT / 'index.html'
+    html = page.read_text()
+    def tag(m):
+        return f'{m[1]}?v={hashlib.md5((ROOT / m[1]).read_bytes()).hexdigest()[:8]}"'
+    page.write_text(re.sub(r'(?<=")([\w-]+\.(?:js|css))(?:\?v=\w+)?"', tag, html))
+
+
+def main():
+    places = {r['name']: [round(float(r['lon']), 5), round(float(r['lat']), 5)] for r in table('places')}
+    js = journeys(places)
+    known = {j['id']: j for j in js}
+    st = steps(known, places)
+    rail = json.loads((ROOT / 'data' / 'railway.json').read_text())['sections']
+    works = {r['id']: r for r in table('railway_works')}
+    for s in rail:
+        w = works[s['id']]
+        s.update(name=w['name'], start=w['start'], end=w['end'], line=[[round(x, 4), round(y, 4)] for x, y in simplify(s['line'])])
+    data = {'steps': st, 'journeys': js, 'rail': rail, 'media': media({s['id'] for s in st}, places), 'places': places, 'dayH': DAY_H}
+    (ROOT / 'data.js').write_text('// Built by tools/build.py; edit data/ instead.\nwindow.DATA = ' + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ';\n')
+    stamp()
+    print(f'{len(st)} stops, {len(js)} journeys, {sum(j["km"] for j in js):,} km, {len(data["media"])} media, data.js {(ROOT / "data.js").stat().st_size // 1024} KB')
+
+
+if __name__ == '__main__':
+    main()
