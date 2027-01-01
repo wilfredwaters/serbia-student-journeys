@@ -4,6 +4,12 @@ window.SR = {
 "Show the {side} panel":"Prikaži tablu: {side}", "Hide the {side} panel":"Sakrij tablu: {side}", "Drag to resize the {side} panel":"Prevucite da promenite veličinu table: {side}",
 "Drag to resize the timeline":"Prevucite da promenite visinu trake", "Hide the timeline":"Sakrij traku", "Show the timeline":"Prikaži traku",
 "Playback speed":"Brzina reprodukcije", "Playing at {n}× speed":"Reprodukcija brzinom {n}×", "{n} of {all}":"{n} od {all}", "Back":"Nazad", "Skip":"Preskoči", "Done":"Gotovo", "Next":"Dalje", "left":"leva", "right":"desna",
+// Trains and the message on X
+"Now":"Sada", "▶ Whole day":"▶ Ceo dan", "Trains on the line: {n}.":"Vozova na pruzi: {n}.", "No trains now. The next leaves at {time}.":"Sada nema vozova. Sledeći polazi u {time}.", "By timetable, not live.":"Po redu vožnje, ne uživo.", "On the line":"Na pruzi", "No trains":"Nema vozova",
+"Soko, by timetable, at the last stop":"Soko, po redu vožnje, na poslednjoj stanici", "Other trains":"Ostali vozovi",
+"To send it, press Copy, then paste it in a direct message to us on X.":"Da biste poslali, pritisnite Kopiraj, pa nalepite u direktnu poruku na mreži X.", "Message {who} on X":"Pišite na X: {who}",
+"We will see the account you write from. Use one that is safe for you, and send a direct message, not a public post.":"Videćemo nalog sa kog pišete. Koristite nalog koji je za vas bezbedan i pošaljite direktnu poruku, ne javnu objavu.",
+"Copied. Now paste it in a direct message to {who} on X.":"Kopirano. Sada nalepite u direktnu poruku za {who} na mreži X.",
 // Page
 "On Foot to Change: Serbia's Student Journeys, 2024–2026":"Peške do promene: putevi studenata Srbije, 2024–2026.",
 "Follow the story":"Prati priču", "Drag or tap to resize the map":"Prevucite ili dodirnite da promenite veličinu mape", "Photos and videos, newest first":"Fotografije i snimci, najnoviji prvi",
@@ -42,8 +48,7 @@ window.SR = {
 "Do not name anyone or give contact details, and do not add a journey that could put someone at risk. Every entry is checked before it goes on the map, marked as sent in by the public.":"Ne navodite imena ni kontakte i ne dodajte putovanje koje bi nekoga moglo da ugrozi. Svaki unos se proverava pre nego što se pojavi na mapi, sa oznakom da ga je poslala javnost.",
 "How?":"Kako?", "Towns, in order":"Mesta, redom", "Type a town and press Enter, or tap the map":"Upišite mesto i pritisnite Enter, ili dodirnite mapu", "First day":"Prvi dan", "Last day":"Poslednji dan", "Who, as a group?":"Ko, kao grupa?",
 "About 40 students from Užice":"Oko 40 studenata iz Užica", "Going where, for what?":"Kuda i zbog čega?", "A link that shows it: news story, public post or video":"Link koji to pokazuje: vest, javna objava ili snimak",
-"Send for review":"Pošalji na proveru", "Copy":"Kopiraj", "Save as a file":"Sačuvaj kao datoteku", "Clear":"Obriši", "Sending is not switched on yet. Copy or save your entry for now.":"Slanje još nije uključeno. Za sada kopirajte ili sačuvajte unos.",
-"That is the most towns one journey can have.":"Dostignut je najveći broj mesta za jedno putovanje.", "Town {n}":"Mesto {n}", "Name this place":"Upišite naziv mesta", "Day there, if known":"Dan dolaska, ako je poznat", "Remove":"Ukloni",
+"Send for review":"Pošalji na proveru", "Copy":"Kopiraj", "Save as a file":"Sačuvaj kao datoteku", "Clear":"Obriši", "That is the most towns one journey can have.":"Dostignut je najveći broj mesta za jedno putovanje.", "Town {n}":"Mesto {n}", "Name this place":"Upišite naziv mesta", "Day there, if known":"Dan dolaska, ako je poznat", "Remove":"Ukloni",
 "About {km} km in straight lines. Roads are added when the entry is reviewed.":"Oko {km} km vazdušnom linijom. Putevi se dodaju pri proveri.", "{town} is not in our list. Tap it on the map instead, then name it.":"Mesto {town} nije na našem spisku. Dodirnite ga na mapi, pa upišite naziv.",
 "Add at least two towns.":"Dodajte najmanje dva mesta.", "Name every place on the route.":"Upišite naziv svakog mesta na trasi.", "Give the first and the last day.":"Navedite prvi i poslednji dan.",
 "Check the dates: the last day must not be before the first, and none before 1 November 2024.":"Proverite datume: poslednji dan ne može biti pre prvog, niti ijedan pre 1. novembra 2024.", "A town has a day outside the journey.":"Jedno mesto ima dan izvan trajanja putovanja.",

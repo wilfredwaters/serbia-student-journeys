@@ -95,7 +95,9 @@ function detail(j){
 function story(){
   var s = STEPS[stepNow];
   $('#story').innerHTML = '<div class="when">' + L('Stop {n} of {all}', {n:stepNow + 1, all:STEPS.length}) + ' · ' + span(s.t0, s.t1) + '</div><h2>' + esc(s.title) + '</h2><p class="say">' + esc(s.text) + '</p>'
+    + (s.id === Trains.STOP ? '<div id="trains"></div>' : '')
     + s.js.map(function(j){ return row(j, j.id === openJ ? 'on' : '') + (j.id === openJ ? detail(j) : ''); }).join('') + sources(s.src);
+  Trains.stop(s.id, playing);
 }
 function rows(){
   $('#rows').innerHTML = STEPS.filter(function(s){ return s.js.length; }).map(function(s){
@@ -167,8 +169,9 @@ function draw(force){
   rail(a);
   feed();
   var done = earlier(a.i), km = done.reduce(function(x, j){ return x + j.km; }, 0) + parts.reduce(function(x, p){ return x + p.km; }, 0), n = done.length + parts.filter(function(p){ return p.km > 0; }).length;
-  $('#hud .date').textContent = fullDay(a.date);
-  $('#hud .sums').textContent = n ? L('{n} journeys, {km} km so far', {n:n, km:num(km)}) : L('Before the journeys');
+  var last = s.id === Trains.STOP;                   // there the date box shows the trains' clock
+  if(!last){ $('#hud .date').textContent = fullDay(a.date); }
+  if(!last){ $('#hud .sums').textContent = n ? L('{n} journeys, {km} km so far', {n:n, km:num(km)}) : L('Before the journeys'); }
   $('#now').innerHTML = parts.map(function(p){ return '<div style="--c:' + COLORS[p.j.mode] + '"><i></i><span>' + esc(ends(p.j)) + '</span><b>' + num(p.km) + ' km</b></div>'; }).join('');
   $('#tip').textContent = s.title;
   if(changed && following){ view.frame(s); }        // after the date box has its new height
@@ -221,6 +224,7 @@ function setPlay(on){
   if(on === playing){ return; }
   if(on && t >= Trip.total - 0.05){ t = 0; }
   playing = on;
+  if(on){ Trains.stop(STEPS[Math.max(0, stepNow)].id, true); }
   voice();
   $('#play').textContent = on ? '⏸ ' + L('Pause') : '▶ ' + L('Play');
   if(on){ last = performance.now(); requestAnimationFrame(tick); }
@@ -231,7 +235,7 @@ function tick(now){
   last = now;
   var s = STEPS[Math.max(0, stepNow)], end = s.from + s.dur;
   if(t >= end && speaking(now)){ t = end - 0.001; }      // the voice is behind, at high speed or on a slow line: wait for it
-  if(t >= Trip.total){ t = Trip.total; draw(); setPlay(false); $('#end').hidden = false; return; }
+  if(t >= Trip.total){ t = Trip.total; draw(); setPlay(false); Trains.now(); $('#end').hidden = false; return; }
   if(now - drawnAt >= TICK_MS){ drawnAt = now; var was = stepNow; draw(); if(stepNow !== was){ voice(); } }
   requestAnimationFrame(tick);
 }

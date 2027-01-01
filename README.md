@@ -13,6 +13,7 @@ Open `index.html` through any web server, for example `python3 -m http.server`. 
 | `data/journeys.csv` | one row per journey; `via` is `Town@day;~Town`, where `@` marks a dated stop and `~` our guess |
 | `data/steps.csv` | the story's stops and texts |
 | `data/media.csv` | photos and videos, made by `tools/media.py` |
+| `data/trains.csv` | the day's trains between Belgrade and Subotica, for the last stop; replace it when the timetable changes (December 2027) |
 | `data/sr/` | the Serbian of the three tables above; `i18n-sr.js` has the page's own words |
 | `data/places.csv`, `data/routes/`, `data/railway.json` | geocoded towns, computed routes, the railway |
 
@@ -22,7 +23,8 @@ Check with `tools/ci/strings.py` and `tests/test_build.py`.
 
 ## Journeys sent in by the public
 
-`add.js` collects one record: towns, days, group and a link. Sending is off until `SUBMIT_URL` is set.
+`add.js` collects one record: towns, days, group and a link. Readers copy it and send it in a
+direct message on X (`X_NAME` in `add.js`). Setting `SUBMIT_URL` turns on a form service instead.
 To accept one: check its link, remove anything that identifies a person, add a row to `data/journeys.csv`
 with the basis `public submission`, add its Serbian, and rebuild.
 

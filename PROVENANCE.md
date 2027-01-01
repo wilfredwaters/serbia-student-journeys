@@ -17,7 +17,14 @@ not GPS tracks. Distances can differ from reported ones: Strasbourg 1,477 km her
 
 **Railway.** Geometry from OpenStreetMap; dates from Wikipedia, and for the Hungarian section Railway PRO and N1
 (December 2026). The line grows evenly between start and end of work: that is a drawing, not a record of progress.
-No live trains: we found no open feed, and Srbijavoz bars automated collection of its timetable.
+We found no open feed of live positions.
+
+**Trains.** `data/trains.csv` was entered once, by hand, from two public pages read on 1 January 2027. Departures: Srbijavoz's
+notice of the 2026/27 timetable (srbijavoz.rs/novi-red-voznje-srbijavoza-stupa-na-snagu/). Train numbers, times at Novi Sad or
+Petrovaradin, and arrivals: vozovi.rs, a third-party site, for Monday 4 January 2027. We did not query Srbijavoz's planner, whose
+terms bar automated collection. Only trains in both are shown (65). Left out: 8:25 from Belgrade and 6:25 and 19:10 from Subotica
+(notice only); 740, 756, 758, 741, 757 and 2405 (vozovi.rs only, or ending at Zemun). Where the two differ by a minute, the notice wins.
+Station positions: OpenStreetMap.
 
 **Photos.** Wikimedia Commons, open licenses, credited in `data/media.csv`. **Videos.** YouTube embeds from the outlets'
 channels. Each played in the app's kind of player on 1 January 2027.

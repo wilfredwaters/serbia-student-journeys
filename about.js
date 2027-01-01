@@ -12,7 +12,8 @@ document.getElementById('about').innerHTML = (LANG === 'sr' ? [
   '<li>Spisak nije potpun. Preko „+ Dodaj“ nam javite šta nedostaje.</li>',
   '<li>Srpski tekst je naš. Naraciju na srpskom čita hrvatski računarski glas, najbliži koji je bio dostupan.</li></ul>',
   '<h2>Pruga</h2>',
-  '<p>Pruga je nacrtana prema podacima OpenStreetMap. Raste ravnomerno između objavljenog početka i kraja radova na svakoj deonici; niko nije objavio napredak po kilometrima. Vozova uživo nema: srpske železnice ne objavljuju otvorene podatke o položaju vozova i zabranjuju automatsko prikupljanje reda vožnje.</p>',
+  '<p>Pruga je nacrtana prema podacima OpenStreetMap. Raste ravnomerno između objavljenog početka i kraja radova na svakoj deonici; niko nije objavio napredak po kilometrima. </p>',
+  '<p>Vozovi na poslednjoj stanici kreću se po redu vožnje, ne uživo; srpske železnice ne objavljuju otvorene podatke o položaju vozova. Polasci su iz <a href="https://srbijavoz.rs/novi-red-voznje-srbijavoza-stupa-na-snagu/" target="_blank" rel="noopener">obaveštenja Srbijavoza</a> (13. decembar 2026 – 11. decembar 2027), a vremena putovanja sa <a href="https://vozovi.rs/" target="_blank" rel="noopener">vozovi.rs</a>. Prikazujemo 65 vozova koji su u oba izvora. Devet vozova o kojima se izvori ne slažu izostavljeno je. Između stanica brzina je ravnomerna. Kašnjenja, praznične izmene i otkazivanja se ne vide. Ne koristite za planiranje puta.</p>',
   '<h2>Zasluge</h2>',
   '<p>Fotografije: Wikimedia Commons, sa autorom ispod svake. Snimci: sa YouTube kanala samih medija. Podloga: OpenFreeMap © OpenMapTiles, podaci © OpenStreetMap; snimci iz vazduha Esri, Maxar, Earthstar Geographics. Pretraga mesta: Nominatim. Ikone: Material Icons (Apache 2.0). Izrađeno pomoću MapLibre GL JS.</p>'
 ] : [
@@ -27,7 +28,8 @@ document.getElementById('about').innerHTML = (LANG === 'sr' ? [
   '<li>Some journeys have no reported start date. Theirs is estimated and marked.</li>',
   '<li>The list is not complete. Use “+ Add” to tell us about one that is missing.</li><li>The Serbian text is ours; quotes from sources are translated. The Serbian narration uses a Croatian computer voice, the closest one available.</li></ul>',
   '<h2>The railway</h2>',
-  '<p>The line is drawn from OpenStreetMap. It grows evenly between the reported start and end of work on each section; nobody published progress by the kilometer. There are no live trains: Serbian Railways publishes no open feed of train positions and bars automated collection of its timetable.</p>',
+  '<p>The line is drawn from OpenStreetMap. It grows evenly between the reported start and end of work on each section; nobody published progress by the kilometer. </p>',
+  '<p>The trains at the last stop move by timetable, not live; Serbian Railways publishes no open feed of positions. Departures come from <a href="https://srbijavoz.rs/novi-red-voznje-srbijavoza-stupa-na-snagu/" target="_blank" rel="noopener">Srbijavoz\'s notice</a> (13 December 2026 to 11 December 2027), journey times from <a href="https://vozovi.rs/" target="_blank" rel="noopener">vozovi.rs</a>. We show the 65 trains that are in both. Nine on which the two differ are left out. Speed is even between stations. Delays, holiday changes and cancellations do not show. Do not plan a trip with it.</p>',
   '<h2>Credits</h2>',
   '<p>Photos: Wikimedia Commons, credited under each one. Videos: embedded from the outlets\' own YouTube channels. Background: OpenFreeMap © OpenMapTiles, data © OpenStreetMap contributors; imagery Esri, Maxar, Earthstar Geographics. Place search: Nominatim. Icons: Material Icons (Apache 2.0). Built with MapLibre GL JS.</p>'
 ]).join('');

@@ -63,6 +63,23 @@ class Data(unittest.TestCase):
                 self.assertGreater(s['voice'][lang], 0, s['id'])
                 self.assertTrue((ROOT / 'audio' / lang / f'{s["id"]}.mp3').exists(), s['id'])
 
+    def test_trains_keep_to_the_line_and_to_possible_speeds(self):
+        most = 200                                                       # km an hour: the line's limit
+        for x in self.d['trains']['list']:
+            for a, b in zip(x['at'], x['at'][1:]):
+                self.assertLessEqual(abs(b[1] - a[1]) / (b[0] - a[0]) * 60, most, (x['n'], a, b))
+
+    def test_stations_lie_in_order_on_the_line(self):
+        rail = json.loads((ROOT / 'data' / 'railway.json').read_text())['sections']
+        t = build.trains(rail)
+        at = {n: build.along(t['line'], p) for n, p in build.STATIONS.items()}
+        self.assertEqual(sorted(at, key=at.get), ['Beograd Centar', 'Petrovaradin', 'TPS Novi Sad', 'Subotica'])
+        for n, p in build.STATIONS.items():
+            self.assertLess(min(build.km(p, q) for q in t['line']), 1, n)
+
+    def test_late_train_runs_past_midnight(self):
+        self.assertEqual(build.clock('24:03') - build.clock('23:02'), 61)
+
     def test_every_photo_is_credited(self):
         for m in self.d['media']:
             self.assertTrue(m['by'] and m['lic'] and m['url'].startswith('https://'), m['src'])

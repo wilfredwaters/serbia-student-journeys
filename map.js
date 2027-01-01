@@ -4,6 +4,7 @@
 //   view.stop(step, done)    a new stop: its towns, the earlier journeys in gray, the crosshair
 //   view.draw(parts)         [{j, p, line, moving}] the journeys of this stop, as far as they are
 //   view.rail(list)          [{line, state}] plan, built or open
+//   view.trains(list)        [{id, p, soko, say}] the trains on the line, as round badges
 //   view.media(list, newest, pick)   a dot for each item seen; the newest as a picture
 //   view.frame(step)         camera on the stop        view.hands(fn)  the reader moved the map
 //   view.show(layer, on)  view.mode(mode, on)  view.base(name)  view.shape(type)
@@ -12,12 +13,13 @@ var COLORS = {walk:'#d7263d', bike:'#1f6fd1', run:'#d96a00'};
 var ICONS = {   // Material Icons, Apache License 2.0
   walk:'M13.5 5.5c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zM9.8 8.9L7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3C14.8 12 16.8 13 19 13v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1L6 8.3V13h2V9.6l1.8-.7',
   bike:'M15.5 5.5c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zM5 12c-2.8 0-5 2.2-5 5s2.2 5 5 5 5-2.2 5-5-2.2-5-5-5zm0 8.5c-1.9 0-3.5-1.6-3.5-3.5s1.6-3.5 3.5-3.5 3.5 1.6 3.5 3.5-1.6 3.5-3.5 3.5zm5.8-10l2.4-2.4.8.8c1.3 1.3 3 2.1 5.1 2.1V9c-1.5 0-2.7-.6-3.6-1.5l-1.9-1.9c-.5-.4-1-.6-1.6-.6s-1.1.2-1.4.6L7.8 8.4c-.4.4-.6.9-.6 1.4 0 .6.2 1.1.6 1.4L11 14v5h2v-6.2l-2.2-2.3zM19 12c-2.8 0-5 2.2-5 5s2.2 5 5 5 5-2.2 5-5-2.2-5-5-5zm0 8.5c-1.9 0-3.5-1.6-3.5-3.5s1.6-3.5 3.5-3.5 3.5 1.6 3.5 3.5-1.6 3.5-3.5 3.5z',
+  train:'M12 2c-4 0-8 .5-8 4v9.5C4 17.43 5.57 19 7.5 19L6 20.5v.5h2.23l2-2H14l2 2h2v-.5L16.5 19c1.93 0 3.5-1.57 3.5-3.5V6c0-3.5-3.58-4-8-4zM7.5 17c-.83 0-1.5-.67-1.5-1.5S6.67 14 7.5 14s1.5.67 1.5 1.5S8.33 17 7.5 17zm3.5-7H6V6h5v4zm2 0V6h5v4h-5zm3.5 7c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z',
   run:'M13.49 5.48c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm-3.6 13.9l1-4.4 2.1 2v6h2v-7.5l-2.1-2 .6-3c1.3 1.5 3.3 2.5 5.5 2.5v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1l-5.2 2.2v4.7h2v-3.4l1.8-.7-1.6 8.1-4.9-1-.4 2 7 1.4z'
 };
 function icon(mode){ return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICONS[mode] + '"/></svg>'; }
 // Cities the reader's language has its own name for; the data keeps the local one.
 var EXONYMS = {
-  en:{Beograd:'Belgrade', 'Novi Sad station':'Novi Sad', Wien:'Vienna', 'München':'Munich', Bruxelles:'Brussels'},
+  en:{Beograd:'Belgrade', 'Beograd Centar':'Belgrade Centar', 'Novi Sad station':'Novi Sad', Wien:'Vienna', 'München':'Munich', Bruxelles:'Brussels'},
   sr:{'Novi Sad station':'Novi Sad', Budapest:'Budimpešta', Wien:'Beč', 'München':'Minhen', Bruxelles:'Brisel', Strasbourg:'Strazbur', Stuttgart:'Štutgart', Karlsruhe:'Karlsrue', Augsburg:'Augzburg',
     Linz:'Linc', Salzburg:'Salcburg', Graz:'Grac', 'Győr':'Đer', Luxembourg:'Luksemburg', 'Liège':'Lijež'}
 };
@@ -69,7 +71,7 @@ window.map = map;
 map.addControl(new maplibregl.NavigationControl({showCompass:false}), 'bottom-right');
 map.addControl(new maplibregl.GeolocateControl({fitBoundsOptions:{maxZoom:10}}), 'bottom-right');
 
-var ready = false, waiting = [], off = {}, movers = {}, cross = null, shot = null, shotOf = null, dots = -1, pickMedia = function(){}, tap = null, handsFn = function(){};
+var ready = false, waiting = [], off = {}, movers = {}, badges = {}, asked = 0, cross = null, shot = null, shotOf = null, dots = -1, pickMedia = function(){}, tap = null, handsFn = function(){};
 map.on('load', function(){
   map.getContainer().querySelector('.maplibregl-ctrl-attrib').classList.remove('maplibregl-compact-show');
   ready = true;
@@ -116,6 +118,19 @@ function draw(parts){
   });
   Object.keys(movers).forEach(function(id){ if(!keep[id]){ movers[id].remove(); delete movers[id]; } });
 }
+function trains(list){
+  var keep = {};
+  (off.rail ? [] : list).forEach(function(x){
+    keep[x.id] = 1;
+    if(!badges[x.id]){
+      var m = badges[x.id] = marker('train' + (x.soko ? ' soko' : ''), icon('train') + '<span>' + esc(x.say) + '</span>', x.p), el = m.getElement();
+      el.onclick = function(ev){ ev.stopPropagation(); asked = asked === x.id ? 0 : x.id; Object.keys(badges).forEach(function(id){ badges[id].getElement().classList.toggle('asked', +id === asked); }); };
+      el.classList.toggle('asked', x.id === asked);
+    }
+    badges[x.id].setLngLat(x.p);
+  });
+  Object.keys(badges).forEach(function(id){ if(!keep[id]){ badges[id].remove(); delete badges[id]; } });
+}
 function media(list, newest, pick){
   pickMedia = pick;
   if(list.length !== dots){ dots = list.length; put('media', list.map(function(m){ return dot(m.p, {n:m.n, type:m.type}); })); }
@@ -148,7 +163,7 @@ map.on('move', tie);
 map.on('resize', tie);
 function frame(step){
   var pts = step.js.reduce(function(a, j){ return a.concat(j.line); }, []), box = map.getContainer(), small = box.clientWidth < 700;
-  if(!step.js.length && step.kind === 'rail' && step.id !== 'station' && step.id !== 'reopen'){ pts = DATA.rail.reduce(function(a, s){ return step.rail[s.id] && (step.id !== 'open2' || s.id !== 'hu') ? a.concat(s.line) : a; }, []); }
+  if(!step.js.length && step.kind === 'rail' && step.id !== 'station' && step.id !== 'reopen'){ pts = DATA.rail.reduce(function(a, s){ return step.rail[s.id] && (step.id !== 'open2' || s.id !== 'hu') && (step.id !== 'now' || s.id === 'bg-ns' || s.id === 'ns-su') ? a.concat(s.line) : a; }, []); }
   if(!pts.length){ return map.flyTo({center:step.p, zoom:step.place === 'Novi Sad station' ? STATION_ZOOM : PLACE_ZOOM, duration:calm ? 0 : GLIDE_MS, essential:true}); }
   var b = pts.reduce(function(b, p){ return b.extend(p); }, new maplibregl.LngLatBounds(pts[0], pts[0]));
   var h = box.clientHeight, w = box.clientWidth;
@@ -157,7 +172,7 @@ function frame(step){
 function show(layer, on){ off[layer] = !on; LAYERS[layer].forEach(function(id){ map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none'); }); }
 return {
   ready:function(fn){ if(ready){ fn(); } else { waiting.push(fn); } },
-  stop:stop, draw:draw, media:media, frame:frame, show:show,
+  stop:stop, draw:draw, trains:trains, media:media, frame:frame, show:show,
   rail:function(list){ put('rail', list.map(function(x){ return line(x.line, {state:x.state}); })); },
   mode:function(m, on){ off[m] = !on; },
   base:function(n){ map.setLayoutProperty('sat', 'visibility', n === 'sat' ? 'visible' : 'none'); },

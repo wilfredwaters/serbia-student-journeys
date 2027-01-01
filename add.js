@@ -3,11 +3,12 @@
 //   towns (typed or tapped) --> dashed line on the map --> one record --> Wil reviews it --> data/journeys.csv
 //
 // Nothing is sent or stored by this page until SUBMIT_URL is set; until then the reader
-// copies or saves the record. Nothing appears on the map for others without review.
+// copies the record and sends it to Wil in a direct message on X. Nothing appears on the map for others without review.
 // Names of people are never asked for: walkers could face reprisals.
 var AddForm = (function(){
 'use strict';
 var SUBMIT_URL = '';                       // where the form posts, once Wil has chosen a service
+var X_NAME = '@geospatialfm', X_URL = 'https://x.com/geospatialfm';
 var FIRST_DAY = '2024-11-01', MIN_STOPS = 2, MAX_STOPS = 40, CLOSE_KM = 4;
 var MODES = [['walk', 'On foot'], ['bike', 'By bicycle'], ['run', 'Running']];
 var box = document.getElementById('add'), stops = [], on = false;
@@ -26,7 +27,7 @@ box.innerHTML = '<h2>' + L('Add a journey we missed') + '</h2>'
   + '<p class="err" role="alert"></p><div class="acts"></div></form>';
 $('.acts').innerHTML = (SUBMIT_URL ? '<button type="submit" class="go">' + L('Send for review') + '</button>' : '')
   + '<button type="button" data-do="copy">' + L('Copy') + '</button><button type="button" data-do="save">' + L('Save as a file') + '</button><button type="button" data-do="clear">' + L('Clear') + '</button>';
-if(!SUBMIT_URL){ $('.acts').insertAdjacentHTML('afterend', '<p class="note">' + L('Sending is not switched on yet. Copy or save your entry for now.') + '</p>'); }
+if(!SUBMIT_URL){ $('.acts').insertAdjacentHTML('afterend', '<p class="send">' + L('To send it, press Copy, then paste it in a direct message to us on X.') + ' <a href="' + X_URL + '" target="_blank" rel="noopener">' + L('Message {who} on X', {who:X_NAME}) + '</a></p><p class="note">' + L('We will see the account you write from. Use one that is safe for you, and send a direct message, not a public post.') + '</p>'); }
 $('#a-towns').innerHTML = Object.keys(DATA.places).sort().map(function(n){ return '<option value="' + esc(n) + '">'; }).join('');
 
 function say(s){ $('.err').textContent = s || ''; }
@@ -87,7 +88,7 @@ box.addEventListener('click', function(ev){
   var r = good(), text = r && JSON.stringify(r, null, 1);
   if(!r){ return; }
   if(b.dataset.do === 'copy'){
-    return navigator.clipboard.writeText(text).then(function(){ say(L('Copied.')); }, function(){ say(L('The browser blocked copying. Save it as a file instead.')); });
+    return navigator.clipboard.writeText(text).then(function(){ say(SUBMIT_URL ? L('Copied.') : L('Copied. Now paste it in a direct message to {who} on X.', {who:X_NAME})); }, function(){ say(L('The browser blocked copying. Save it as a file instead.')); });
   }
   var a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([text], {type:'application/json'}));

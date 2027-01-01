@@ -1,0 +1,66 @@
+number,type,from,dep,via,via_time,to,arr
+540,Soko,Beograd Centar,06:01,TPS Novi Sad,06:42,Subotica,07:28
+544,Soko,Beograd Centar,16:02,TPS Novi Sad,16:42,Subotica,17:28
+550,Soko,Beograd Centar,12:35,Petrovaradin,13:08,Subotica,14:00
+552,Soko,Beograd Centar,08:35,Petrovaradin,09:08,Subotica,10:00
+554,Soko,Beograd Centar,14:35,Petrovaradin,15:08,Subotica,16:00
+556,Soko,Beograd Centar,10:34,Petrovaradin,11:08,Subotica,11:59
+558,Soko,Beograd Centar,16:35,Petrovaradin,17:09,Subotica,18:00
+616,IR,Beograd Centar,19:50,,,Petrovaradin,20:33
+640,IR,Beograd Centar,04:55,TPS Novi Sad,05:46,Subotica,06:45
+642,IR,Beograd Centar,07:02,Petrovaradin,07:47,Subotica,08:52
+644,IR,Beograd Centar,09:31,TPS Novi Sad,10:22,Subotica,11:23
+646,IR,Beograd Centar,11:32,TPS Novi Sad,12:23,Subotica,13:23
+648,IR,Beograd Centar,17:01,Petrovaradin,17:46,Subotica,18:51
+650,IR,Beograd Centar,18:02,TPS Novi Sad,18:53,Subotica,19:53
+652,IR,Beograd Centar,21:04,Petrovaradin,21:51,Subotica,22:54
+742,REx,Beograd Centar,14:02,,,TPS Novi Sad,15:03
+744,REx,Beograd Centar,15:01,,,TPS Novi Sad,16:02
+746,REx,Beograd Centar,17:32,,,TPS Novi Sad,18:33
+748,REx,Beograd Centar,19:32,,,TPS Novi Sad,20:33
+750,REx,Beograd Centar,20:34,,,TPS Novi Sad,21:36
+752,REx,Beograd Centar,23:02,,,TPS Novi Sad,24:03
+2402,Re,Beograd Centar,13:31,TPS Novi Sad,14:32,Subotica,15:32
+2404,Re,Beograd Centar,19:05,TPS Novi Sad,20:03,Subotica,21:00
+3400,Re,Beograd Centar,04:20,,,TPS Novi Sad,05:21
+3402,Re,Beograd Centar,05:25,,,TPS Novi Sad,06:26
+3404,Re,Beograd Centar,07:45,,,TPS Novi Sad,08:54
+3406,Re,Beograd Centar,10:01,,,TPS Novi Sad,11:02
+3408,Re,Beograd Centar,11:50,,,TPS Novi Sad,12:52
+3410,Re,Beograd Centar,15:30,,,TPS Novi Sad,16:31
+3412,Re,Beograd Centar,16:21,,,TPS Novi Sad,17:30
+3414,Re,Beograd Centar,18:35,,,TPS Novi Sad,19:45
+3416,Re,Beograd Centar,20:16,,,TPS Novi Sad,21:18
+3418,Re,Beograd Centar,22:02,,,TPS Novi Sad,23:03
+541,Soko,Subotica,05:55,TPS Novi Sad,06:40,Beograd Centar,07:22
+551,Soko,Subotica,09:56,Petrovaradin,10:48,Beograd Centar,11:21
+553,Soko,Subotica,15:56,Petrovaradin,16:48,Beograd Centar,17:21
+555,Soko,Subotica,11:56,Petrovaradin,12:48,Beograd Centar,13:21
+557,Soko,Subotica,17:56,Petrovaradin,18:48,Beograd Centar,19:21
+559,Soko,Subotica,13:56,Petrovaradin,14:48,Beograd Centar,15:21
+561,Soko,Subotica,19:56,Petrovaradin,20:48,Beograd Centar,21:21
+615,IR,Petrovaradin,09:07,,,Beograd Centar,09:50
+641,IR,Subotica,05:00,TPS Novi Sad,06:00,Beograd Centar,06:52
+643,IR,Subotica,07:01,TPS Novi Sad,08:00,Beograd Centar,08:51
+645,IR,Subotica,09:02,TPS Novi Sad,10:02,Beograd Centar,10:54
+647,IR,Subotica,13:02,TPS Novi Sad,14:02,Beograd Centar,14:54
+649,IR,Subotica,15:02,TPS Novi Sad,16:02,Beograd Centar,16:54
+651,IR,Subotica,19:05,Petrovaradin,20:06,Beograd Centar,20:51
+653,IR,Subotica,20:58,TPS Novi Sad,21:58,Beograd Centar,22:50
+743,REx,TPS Novi Sad,08:31,,,Beograd Centar,09:40
+745,REx,TPS Novi Sad,11:16,,,Beograd Centar,12:21
+747,REx,TPS Novi Sad,15:16,,,Beograd Centar,16:20
+749,REx,TPS Novi Sad,16:16,,,Beograd Centar,17:25
+751,REx,TPS Novi Sad,19:22,,,Beograd Centar,20:24
+753,REx,TPS Novi Sad,21:16,,,Beograd Centar,22:21
+2403,Re,Subotica,11:05,TPS Novi Sad,12:05,Beograd Centar,13:10
+3401,Re,TPS Novi Sad,04:11,,,Beograd Centar,05:12
+3403,Re,TPS Novi Sad,06:12,,,Beograd Centar,07:10
+3405,Re,TPS Novi Sad,07:00,,,Beograd Centar,08:05
+3407,Re,TPS Novi Sad,09:08,,,Beograd Centar,10:10
+3409,Re,TPS Novi Sad,13:20,,,Beograd Centar,14:23
+3411,Re,TPS Novi Sad,14:51,,,Beograd Centar,15:53
+3413,Re,TPS Novi Sad,16:54,,,Beograd Centar,17:54
+3415,Re,TPS Novi Sad,17:51,,,Beograd Centar,18:54
+3417,Re,TPS Novi Sad,20:17,,,Beograd Centar,21:25
+3419,Re,TPS Novi Sad,22:52,,,Beograd Centar,23:54

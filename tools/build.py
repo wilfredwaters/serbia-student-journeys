@@ -18,6 +18,8 @@ SIMPLE_M = 40                                      # route points closer than th
 MODES = tuple(PACE_KM)
 KINDS = ('rail', 'event', 'walk', 'bike', 'run')
 MEDIA = ('yt', 'photo')
+TRAINS = ('Soko', 'IR', 'REx', 'Re')
+STATIONS = {'Beograd Centar': (20.45361, 44.79355), 'Petrovaradin': (19.88548, 45.23958), 'TPS Novi Sad': (19.80485, 45.27434), 'Subotica': (19.67130, 46.10130)}   # OpenStreetMap
 
 
 def table(name):
@@ -173,6 +175,41 @@ def media(ids, places):
     return out
 
 
+def clock(cell):
+    """'07:28' as minutes after midnight; '24:03' is 00:03 the next day."""
+    h, m = map(int, cell.split(':'))
+    return h * 60 + m
+
+
+def along(line, p):
+    """Kilometers from the start of a line to the point on it nearest to p."""
+    best, gone = (math.inf, 0), 0
+    for a, b in zip(line, line[1:]):
+        kx = math.cos(math.radians(a[1]))
+        dx, dy = (b[0] - a[0]) * kx, b[1] - a[1]
+        size = dx * dx + dy * dy
+        s = max(0, min(1, (((p[0] - a[0]) * kx) * dx + (p[1] - a[1]) * dy) / size)) if size else 0
+        q = [a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s]
+        best = min(best, (km(p, q), gone + km(a, q)))
+        gone += km(a, b)
+    return best[1]
+
+
+def trains(rail):
+    """The day's trains on the Belgrade-Subotica line: {line, list}, each with [[minute, km along the line], ...]."""
+    part = {s['id']: s['line'] for s in rail}
+    line = part['bg-ns'][::-1] + part['ns-su'][::-1][1:]                # Belgrade first
+    at = {name: round(along(line, p), 1) for name, p in STATIONS.items()}
+    out = []
+    for r in table('trains'):
+        calls = [(r['from'], r['dep']), (r['via'], r['via_time']), (r['to'], r['arr'])]
+        times = [[clock(t), at[n]] for n, t in calls if n]
+        if any(b[0] <= a[0] for a, b in zip(times, times[1:])) or r['type'] not in TRAINS:
+            raise ValueError(f'train {r["number"]}: bad times or type')
+        out.append({'n': int(r['number']), 'type': r['type'], 'from': r['from'], 'to': r['to'], 'dep': r['dep'], 'arr': r['arr'], 'at': times})
+    return {'line': line, 'list': out}
+
+
 def stamp():
     """Put each local file's hash in index.html, so browsers never mix versions."""
     page = ROOT / 'index.html'
@@ -192,7 +229,7 @@ def main():
     for s in rail:
         w = works[s['id']]
         s.update(name=w['name'], start=w['start'], end=w['end'], line=[[round(x, 4), round(y, 4)] for x, y in simplify(s['line'])])
-    data = {'steps': st, 'journeys': js, 'rail': rail, 'media': media({s['id'] for s in st}, places), 'places': places, 'dayH': DAY_H}
+    data = {'trains': trains(rail), 'steps': st, 'journeys': js, 'rail': rail, 'media': media({s['id'] for s in st}, places), 'places': places, 'dayH': DAY_H}
     (ROOT / 'data.js').write_text('// Built by tools/build.py; edit data/ instead.\nwindow.DATA = ' + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ';\n')
     stamp()
     print(f'{len(st)} stops, {len(js)} journeys, {sum(j["km"] for j in js):,} km, {len(data["media"])} media, data.js {(ROOT / "data.js").stat().st_size // 1024} KB')

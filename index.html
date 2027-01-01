@@ -6,13 +6,13 @@
 <title>On Foot to Change: Serbia's Student Journeys, 2024–2026</title>
 <meta name="description" content="The walks, rides and relay runs of Serbia's students, from the Novi Sad station disaster to their election win, replayed on a map beside the railway being built.">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=8d126aca">
-<script src="i18n-sr.js?v=66bae6a3"></script>
+<link rel="stylesheet" href="style.css?v=a541f1e7">
+<script src="i18n-sr.js?v=ed9b0a46"></script>
 <script src="i18n.js?v=df60615b"></script>
 </head>
 <body>
 <div id="map">
-  <div id="hud"><div class="date"></div><div class="sums"></div><div id="now"></div></div>
+  <div id="hud"><div class="date"></div><div class="sums"></div><div id="now"></div><div id="tr" hidden><button type="button" data-tr="now" aria-pressed="true">Now</button><button type="button" data-tr="day" aria-pressed="false">▶ Whole day</button></div></div>
   <button id="follow" type="button" hidden>Follow the story</button>
 </div>
 <button id="grab" type="button" aria-label="Drag or tap to resize the map"><span></span></button>
@@ -52,7 +52,7 @@
         </div></div>
       <div class="lay"><label><input type="checkbox" data-layer="past" checked> Earlier journeys, in gray</label></div>
       <div class="lay"><label><input type="checkbox" data-layer="rail" checked> Belgrade–Budapest railway</label>
-        <p class="key"><i class="k-plan"></i>Under construction<br><i class="k-built"></i>Built<br><i class="k-open"></i>Open to passengers</p></div>
+        <p class="key"><i class="k-plan"></i>Under construction<br><i class="k-built"></i>Built<br><i class="k-open"></i>Open to passengers<br><b class="k-tr soko"></b>Soko, by timetable, at the last stop<br><b class="k-tr"></b>Other trains</p></div>
       <div class="lay"><label><input type="checkbox" data-layer="towns" checked> Town names</label></div>
       <div class="lay"><label><input type="checkbox" data-layer="media" checked> Photos and videos</label></div>
       <div class="lay"><label>Background <select id="base"><option value="plain">Street map</option><option value="sat">Satellite</option></select></label></div>
@@ -77,13 +77,14 @@
 <script src="dock.js?v=f0934e4b"></script>
 <script src="search.js?v=7d931c3d"></script>
 <script src="tour.js?v=dee46069"></script>
-<script src="data.js?v=9f841142"></script>
+<script src="data.js?v=f7833528"></script>
 <script src="basemap.js?v=6caa9b04"></script>
 <script src="trip.js?v=86fdb72f"></script>
-<script src="map.js?v=7a344a1f"></script>
-<script src="add.js?v=3cf6f172"></script>
-<script src="about.js?v=bd5f23c1"></script>
-<script src="app.js?v=3c17f019"></script>
+<script src="map.js?v=fb8f1e57"></script>
+<script src="trains.js?v=d8317fbc"></script>
+<script src="add.js?v=21fdf190"></script>
+<script src="about.js?v=1483037a"></script>
+<script src="app.js?v=353a52fb"></script>
 <script src="grab.js?v=ec5fa71d"></script>
 </body>
 </html>
