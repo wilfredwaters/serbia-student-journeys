@@ -3,13 +3,14 @@
 //   play seconds --> stop + share of it --> date --> how far each journey is
 //
 //   Trip.total              length of the whole story, in seconds at 1x
-//   Trip.at(t)              {i, f, date, u}: stop, share of it, the date, active hours since the stop began
+//   Trip.at(t)              {i, f, part, date, u}: stop, share of it, its part, the date, active hours since the part began
 //   Trip.start(i)           the second at which stop i begins
 //   Trip.km(j, at)          km journey j has covered at that moment
 //   Trip.spot(j, km)        {p, line}: the place that far along, and the line up to it
 //   Trip.shot(at)           {key, journeys | rail | goal}: what the camera shows, from the shots column of data/steps.csv
 //   Trip.built(section, d)  share of a railway section built by a date, 0 to 1
 //
+// A stop told in parts (the parts column) runs the calendar once for each: what happened "meanwhile" plays when it is told.
 // People move from 09:00 to 18:00, so nights take no time in the story.
 var Trip = (function(){
 'use strict';
@@ -54,18 +55,22 @@ DATA.steps.forEach(function(s){
   s.said = s.voice[LANG];                        // the narration's length; its stop is never shorter
   s.dur = Math.max(s.js.length ? Math.max(JOURNEY_LEAST_S, read) + PER_JOURNEY_S * s.js.length : read, s.said ? VOICE_LEAD_S + s.said + VOICE_REST_S : 0);
   s.from = total; total += s.dur;
-  s.hours = (Math.round((s.t1 - s.t0) / DAY_MS) + 1) * H;
+  s.parts = s.parts.length ? s.parts : [{from:LEAD, to:1 - HOLD, start:s.start, end:s.end, ids:s.journeys}];
+  s.parts.forEach(function(p){ p.t0 = day(p.start); p.hours = (Math.round((day(p.end) - p.t0) / DAY_MS) + 1) * H; });
 });
 
 function at(t){
   t = Math.max(0, Math.min(total, t));
   var i = DATA.steps.length - 1;
   while(i > 0 && DATA.steps[i].from > t){ i--; }
-  var s = DATA.steps[i], f = Math.min(1, (t - s.from) / s.dur), m = Math.max(0, Math.min(1, (f - LEAD) / (1 - LEAD - HOLD)));
+  var s = DATA.steps[i], f = Math.min(1, (t - s.from) / s.dur), n = s.parts.length - 1, p, m;
+  while(n > 0 && f < s.parts[n].from){ n--; }
+  p = s.parts[n];
+  m = Math.max(0, Math.min(1, (f - p.from) / (p.to - p.from)));
   if(!s.js.length && s.said){ m = Math.max(0, Math.min(1, (t - s.from - VOICE_LEAD_S) / s.said)); }   // what is being built is done on the last word
   if(!s.js.length){ return {i:i, f:f, u:0, date:s.t0 + m * (s.t1 - s.t0)}; }
-  var u = m * s.hours, d = Math.min(s.hours / H - 1, Math.floor(u / H));
-  return {i:i, f:f, u:u, date:s.t0 + d * DAY_MS + (MORNING + u - d * H) * 36e5};
+  var u = m * p.hours, d = Math.min(p.hours / H - 1, Math.floor(u / H));
+  return {i:i, f:f, part:n, u:u, date:p.t0 + d * DAY_MS + (MORNING + u - d * H) * 36e5};
 }
 function shot(a){
   var s = DATA.steps[a.i], n = s.shots.length - 1;
@@ -77,18 +82,20 @@ function shot(a){
   out.rail = DATA.rail.filter(function(r){ return ids.indexOf(r.id) >= 0; });
   return out;
 }
+function partOf(s, j){ return s.parts.findIndex(function(p){ return p.ids.indexOf(j.id) >= 0; }); }
 function km(j, a){
   var s = DATA.steps[a.i];
   if(s.journeys.indexOf(j.id) < 0){ return j.t0 < s.t0 ? j.km : 0; }
-  var h = a.u - (j.t0 - s.t0) / DAY_MS * H, k = j.anchors;
+  var n = partOf(s, j), h = a.u - (j.t0 - s.parts[n].t0) / DAY_MS * H, k = j.anchors;
+  if(n !== a.part){ return n < a.part ? j.km : 0; }
   if(h <= 0){ return 0; }
-  for(var n = 1; n < k.length; n++){
+  for(n = 1; n < k.length; n++){
     if(h < k[n][0]){ return k[n - 1][1] + (k[n][1] - k[n - 1][1]) * (h - k[n - 1][0]) / (k[n][0] - k[n - 1][0]); }
   }
   return j.km;
 }
 return {
-  total:total, LEAD:LEAD, HOLD:HOLD, VOICE_LEAD_S:VOICE_LEAD_S, at:at, shot:shot, km:km, journey:byId, DAY_MS:DAY_MS,
+  total:total, LEAD:LEAD, HOLD:HOLD, VOICE_LEAD_S:VOICE_LEAD_S, at:at, shot:shot, km:km, partOf:partOf, journey:byId, DAY_MS:DAY_MS,
   start:function(i){ return DATA.steps[i].from; },
   spot:function(j, k){ return cut(j.line, j.at, Math.min(1, k / j.km)); },
   part:function(s, share){ return cut(s.line, s.at, share).line; },

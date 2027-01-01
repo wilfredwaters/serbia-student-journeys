@@ -78,6 +78,20 @@ class Data(unittest.TestCase):
             self.assertTrue(.5 < at <= ARRIVAL - .05, s['id'])
             self.assertTrue(not after or after[0][0] >= ARRIVAL + .03, s['id'])
 
+    def test_parts_hold_every_journey_once_within_its_dates(self):
+        known = {'a': {'start': '2025-05-05', 'end': '2025-05-08'}, 'b': {'start': '2025-05-01', 'end': '2025-05-12'}}
+        good = '0.1-0.5:2025-05-01..2025-05-12:b;0.7-0.9:2025-05-05..2025-05-08:a'
+        self.assertEqual([p['ids'] for p in build.parts(good, ['a', 'b'], known)], [['b'], ['a']])
+        for bad in ('0.1-0.5:2025-05-01..2025-05-12:b', good.replace('0.7-', '0.4-'), good.replace('..2025-05-08', '..2025-05-07')):
+            with self.assertRaises(ValueError):
+                build.parts(bad, ['a', 'b'], known)
+
+    def test_what_happened_at_home_is_shown_when_it_is_told(self):
+        for s in self.d['steps']:
+            for p in s['parts']:
+                shown = [x for x in s['shots'] if x[0] <= p['from'] + .001][-1][1]
+                self.assertEqual(set(shown), set(p['ids']), s['id'])
+
     def test_election_adds_up(self):
         lists = self.d['election']['lists']
         self.assertEqual(sum(x['seats'] for x in lists), 250)

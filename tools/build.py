@@ -71,6 +71,26 @@ def shots(cell, known):
     return out
 
 
+def parts(cell, ids, known):
+    """A stop told in parts, each with its own run of the calendar: '0.06-0.57:2025-04-25..2025-05-12:journey+journey;...'
+    as [{from, to, start, end, ids}]. Shares of the stop, in order; every journey in one part, within its dates.
+    """
+    out, before = [], 0
+    for part in filter(None, cell.split(';')):
+        share, days, who = part.split(':')
+        (a, b), (start, end), who = map(float, share.split('-')), (date.fromisoformat(x) for x in days.split('..')), who.split('+')
+        if not before <= a < b <= 1 or end < start:
+            raise ValueError(f'parts: out of order at {part}')
+        for x in who:
+            if x in known and (known[x]['start'] < start.isoformat() or known[x]['end'] > end.isoformat()):
+                raise ValueError(f'parts: {x} runs outside {part}')
+        before = b
+        out.append({'from': a, 'to': b, 'start': start.isoformat(), 'end': end.isoformat(), 'ids': who})
+    if out and sorted(x for p in out for x in p['ids']) != sorted(ids):
+        raise ValueError(f'parts: every journey once: {cell}')
+    return out
+
+
 def links(cell):
     """'Name|url;Name|url' as [[name, url], ...]."""
     out = [x.split('|', 1) for x in cell.split(';') if x.strip()]
@@ -183,7 +203,7 @@ def steps(known, places):
         used.update(ids)
         out.append({'id': r['id'], 'start': r['start'], 'end': r['end'], 'kind': r['kind'], 'title': r['title'],
                     'place': r['place'], 'p': places[r['place']], 'journeys': ids,
-                    'rail': rail, 'text': r['text'], 'shots': shots(r['shots'], ids + list(rail)), 'src': links(r['sources']),
+                    'rail': rail, 'text': r['text'], 'shots': shots(r['shots'], ids + list(rail)), 'parts': parts(r['parts'], ids, known), 'src': links(r['sources']),
                     'sr': sr[r['id']], 'voice': {lang: said.get((r['id'], lang), 0) for lang in ('en', 'sr')}, 'clip': clip_versions(r['id'])})
     if used != set(known):
         raise ValueError(f'journeys in no stop: {set(known) - used}')

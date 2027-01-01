@@ -21,6 +21,9 @@ Belgrade–Novi Sad is drawn as complete on 3 September 2021, when stop 1 ends, 
 section opened on 19 March 2022.
 We found no open feed of live positions.
 
+**Stops told in parts.** At stops 11 and 12 the calendar runs twice: first the ride to Strasbourg or the relay to Brussels, then
+the walks and rides at home in the same days. So the date steps back when the narration says "Meanwhile" or "At home".
+
 **Protest towns.** `data/protests.csv`: 31 towns Wikipedia's two timelines (November–December 2024, January–July 2025; read
 1 January 2027) date a protest or blockade in, each at the first date usable there. Niš is at 15 December because the timeline
 says "by mid-December". The timelines do not name every town, so the map says the list is not full.

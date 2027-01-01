@@ -3,7 +3,7 @@
 'use strict';
 var $ = function(s){ return document.querySelector(s); };
 var STEPS = DATA.steps, JS = DATA.journeys, MEDIA = DATA.media;
-var LIVE_VIDEOS = 2, SHOW_S = 2.6, STALL_S = 6, TICK_MS = 50, BUILT = 0.999, BEYOND = 'hu', REFIT_MS = 250, KIND = {rail:'#0a7d4b', event:'#1d1d1f', walk:COLORS.walk, bike:COLORS.bike, run:COLORS.run};
+var LIVE_VIDEOS = 2, SHOW_S = 2.6, TIE_KM = 1, STALL_S = 6, TICK_MS = 50, BUILT = 0.999, BEYOND = 'hu', REFIT_MS = 250, KIND = {rail:'#0a7d4b', event:'#1d1d1f', walk:COLORS.walk, bike:COLORS.bike, run:COLORS.run};
 var t = 0, playing = false, last = 0, stepNow = -1, following = true, drawnAt = 0, railDay = null, shownMedia = -1, shotNow = '', openJ = null;
 
 translatePage();
@@ -21,17 +21,32 @@ function sources(list){ return '<ul class="src">' + list.map(function(s){ return
 function ends(j){ return town(j.stops[0].n) + ' → ' + town(j.stops[j.stops.length - 1].n); }
 
 // --- Media: each item appears at its date, kept inside its stop ------------------
-MEDIA.forEach(function(m, n){ m.n = n; m.day = m.date.length === 10 ? dayOf(m.date) : 0; });
+MEDIA.forEach(function(m){ m.day = m.date.length === 10 ? dayOf(m.date) : 0; });
+// The part of a stop a picture belongs to: the one with a journey nearest to its place, the first if they tie.
+function partFor(s, m){
+  var best = s.parts[0], least = Infinity;
+  s.parts.forEach(function(p){
+    var d = Math.min.apply(null, p.ids.map(function(id){ return Math.min.apply(null, Trip.journey[id].line.map(function(c){ return Trip.dist(c, m.p); })); }));
+    if(d < least - TIE_KM){ best = p; least = d; }
+  });
+  return best;
+}
 STEPS.forEach(function(s){
   var mine = MEDIA.filter(function(m){ return m.step === s.id; }), gap = Math.min(SHOW_S, s.dur * 0.85 / Math.max(1, mine.length));
   mine.forEach(function(m, k){
-    var due = s.js.length ? ((m.day - s.t0) / Trip.DAY_MS + 0.7) * DATA.dayH / s.hours : k / mine.length;   // 0.7: mid-afternoon
-    var at = Math.max(0, Math.min(1, due)) * (1 - Trip.LEAD - Trip.HOLD) + Trip.LEAD;
+    var p = s.js.length ? partFor(s, m) : s.parts[0];
+    var due = s.js.length ? ((m.day - p.t0) / Trip.DAY_MS + 0.7) * DATA.dayH / p.hours : k / mine.length;   // 0.7: mid-afternoon
+    m.due = Math.max(0, Math.min(1, due)) * (p.to - p.from) + p.from;
+  });
+  mine.sort(function(a, b){ return a.due - b.due; });
+  mine.forEach(function(m, k){
+    var at = m.due;
     m.at = Math.max(s.from + at * s.dur, k ? mine[k - 1].at + gap : 0);
   });
   // Late ones move back, so the last still has its time.
   for(var k = mine.length - 1, end = s.from + s.dur; k >= 0; k--){ mine[k].at = Math.min(mine[k].at, end - gap * (mine.length - k)); }
 });
+MEDIA.sort(function(a, b){ return a.at - b.at; }).forEach(function(m, n){ m.n = n; });
 function credit(m){ return (m.type === 'yt' ? 'YouTube: ' : L('Photo: ')) + '<a href="' + esc(m.url) + '" target="_blank" rel="noopener">' + esc(m.by) + '</a>' + (m.type === 'photo' ? ', ' + esc(m.lic) : ''); }
 function when(m){ return m.date.length === 10 ? fullDay(m.day) : m.date; }
 function embed(m, go){ return '<iframe title="' + esc(m.cap) + '" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" src="https://www.youtube-nocookie.com/embed/' + m.src + '?rel=0' + (go ? '&autoplay=1' : '') + '"></iframe>'; }
@@ -226,7 +241,8 @@ function chart(){
     g.fillRect(x, TOP, ww, 4);
     var bh = Math.min(8, (H - 10) / Math.max(1, s.js.length));
     s.js.forEach(function(j, n){
-      var a = (j.t0 - s.t0) / Trip.DAY_MS * DATA.dayH / s.hours, b = a + j.anchors[j.anchors.length - 1][0] / s.hours;
+      var p = s.parts[Trip.partOf(s, j)], many = s.parts.length > 1, from = many ? p.from : 0, wide = many ? p.to - p.from : 1;
+      var a = from + (j.t0 - p.t0) / Trip.DAY_MS * DATA.dayH / p.hours * wide, b = a + j.anchors[j.anchors.length - 1][0] / p.hours * wide;
       g.fillStyle = COLORS[j.mode];
       g.fillRect(x + 3 + a * (ww - 6), TOP + 7 + n * bh, Math.max(2, (b - a) * (ww - 6)), Math.max(1, bh - 1.5));
     });
