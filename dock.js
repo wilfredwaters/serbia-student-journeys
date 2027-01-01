@@ -170,9 +170,10 @@ function strip(o){
     reset:function(v){ if(v){ document.body.style.setProperty(o.prop, v); } else { document.body.style.removeProperty(o.prop); } }};
 }
 
+// width: px, at most 34% of the window; or any CSS length, used as it is.
 function panel(o){
   var w = '--dock-' + o.side, at = w + '-at', off = 'no-' + o.side, id = '#' + o.id;
-  css(':root{' + w + ':min(' + o.width + 'px,34vw)}body{' + at + ':var(' + w + ')}body.' + off + '{' + at + ':0px}');
+  css(':root{' + w + ':' + (typeof o.width === 'number' ? 'min(' + o.width + 'px,34vw)' : o.width) + '}body{' + at + ':var(' + w + ')}body.' + off + '{' + at + ':0px}');
   sideways(':root{' + w + ':' + (o.side === 'left' ? FLAT_L : FLAT_R) + 'vw}');
   desktop('#map{' + o.side + ':var(' + at + ')}'
     + id + '{position:absolute;top:0;' + (o.side === 'left' ? 'left:0;right:auto' : 'right:0;left:auto') + ';bottom:' + o.bottom + ';width:var(' + w + ');max-width:none;max-height:none;'

@@ -43,6 +43,35 @@ def voices():
     return {(r['id'], r['lang']): float(r['s']) for r in table('narration_dur')} if path.exists() else {}
 
 
+def clip_versions(stop):
+    """A hash of each narration clip, so a browser never plays an older recording."""
+    files = {lang: ROOT / 'audio' / lang / f'{stop}.mp3' for lang in ('en', 'sr')}
+    return {lang: hashlib.md5(f.read_bytes()).hexdigest()[:8] if f.exists() else '' for lang, f in files.items()}
+
+
+def shots(cell, known):
+    """What the camera shows during a stop: '0:all;0.3:journey+journey;0.84:goal' as [[share of the stop, [ids]], ...].
+
+    'all' is every journey of the stop, 'goal' its place, a railway section its line; 'finish' as the share is
+    the moment that section is complete.
+    """
+    out, before = [], -1
+    for part in filter(None, cell.split(';')):
+        at, _, what = part.partition(':')
+        ids = what.split('+')
+        if set(ids) - set(known) - {'all', 'goal'}:
+            raise ValueError(f'shots: unknown name in {part}')
+        if at != 'finish':
+            at = float(at)
+            if not before < at < 1:
+                raise ValueError(f'shots: out of order at {part}')
+            before = at
+        out.append([at, ids])
+    if out and out[0][0] != 0:
+        raise ValueError(f'shots: the first must start at 0: {cell}')
+    return out
+
+
 def links(cell):
     """'Name|url;Name|url' as [[name, url], ...]."""
     out = [x.split('|', 1) for x in cell.split(';') if x.strip()]
@@ -151,12 +180,12 @@ def steps(known, places):
                 raise ValueError(f'{r["id"]}: {x} runs outside the stop ({known[x]["start"]} to {known[x]["end"]})')
         if r['kind'] not in KINDS or r['start'] <= before or r['end'] < r['start']:
             raise ValueError(f'{r["id"]}: bad kind or dates')
-        before = r['end']
+        before, rail = r['end'], dict(x.split(':') for x in r['rail'].split(';'))
         used.update(ids)
         out.append({'id': r['id'], 'start': r['start'], 'end': r['end'], 'kind': r['kind'], 'title': r['title'],
                     'place': r['place'], 'p': places[r['place']], 'journeys': ids,
-                    'rail': dict(x.split(':') for x in r['rail'].split(';')), 'text': r['text'], 'src': links(r['sources']),
-                    'sr': sr[r['id']], 'voice': {lang: said.get((r['id'], lang), 0) for lang in ('en', 'sr')}})
+                    'rail': rail, 'text': r['text'], 'shots': shots(r['shots'], ids + list(rail)), 'src': links(r['sources']),
+                    'sr': sr[r['id']], 'voice': {lang: said.get((r['id'], lang), 0) for lang in ('en', 'sr')}, 'clip': clip_versions(r['id'])})
     if used != set(known):
         raise ValueError(f'journeys in no stop: {set(known) - used}')
     return out

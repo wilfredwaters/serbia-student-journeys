@@ -3,8 +3,8 @@
 'use strict';
 var $ = function(s){ return document.querySelector(s); };
 var STEPS = DATA.steps, JS = DATA.journeys, MEDIA = DATA.media;
-var LIVE_VIDEOS = 2, SHOW_S = 2.6, STALL_S = 6, TICK_MS = 50, KIND = {rail:'#0a7d4b', event:'#1d1d1f', walk:COLORS.walk, bike:COLORS.bike, run:COLORS.run};
-var t = 0, playing = false, last = 0, stepNow = -1, following = true, drawnAt = 0, railDay = null, shownMedia = -1, openJ = null;
+var LIVE_VIDEOS = 2, SHOW_S = 2.6, STALL_S = 6, TICK_MS = 50, BUILT = 0.999, REFIT_MS = 250, KIND = {rail:'#0a7d4b', event:'#1d1d1f', walk:COLORS.walk, bike:COLORS.bike, run:COLORS.run};
+var t = 0, playing = false, last = 0, stepNow = -1, following = true, drawnAt = 0, railDay = null, shownMedia = -1, shotNow = '', openJ = null;
 
 translatePage();
 document.title = L(document.title);
@@ -23,11 +23,11 @@ function ends(j){ return town(j.stops[0].n) + ' → ' + town(j.stops[j.stops.len
 // --- Media: each item appears at its date, kept inside its stop ------------------
 MEDIA.forEach(function(m, n){ m.n = n; m.day = m.date.length === 10 ? dayOf(m.date) : 0; });
 STEPS.forEach(function(s){
-  var mine = MEDIA.filter(function(m){ return m.step === s.id; }), gap = Math.min(SHOW_S, s.dur * 0.85 / Math.max(1, mine.length));
+  var mine = MEDIA.filter(function(m){ return m.step === s.id; }), gap = Math.min(SHOW_S, (s.dur - s.finish) * 0.85 / Math.max(1, mine.length));
   mine.forEach(function(m, k){
     var due = s.js.length ? ((m.day - s.t0) / Trip.DAY_MS + 0.7) * DATA.dayH / s.hours : k / mine.length;   // 0.7: mid-afternoon
     var at = Math.max(0, Math.min(1, due)) * (1 - Trip.LEAD - Trip.HOLD) + Trip.LEAD;
-    m.at = Math.max(s.from + at * s.dur, k ? mine[k - 1].at + gap : 0);
+    m.at = Math.max(s.from + s.finish + at * (s.dur - s.finish), k ? mine[k - 1].at + gap : 0);
   });
   // Late ones move back, so the last still has its time.
   for(var k = mine.length - 1, end = s.from + s.dur; k >= 0; k--){ mine[k].at = Math.min(mine[k].at, end - gap * (mine.length - k)); }
@@ -42,7 +42,17 @@ function entry(m){
     + '<p>' + esc(m.cap) + '</p><small>' + esc(town(m.place)) + ', ' + when(m) + ' · ' + credit(m) + '</small>';
   return d;
 }
-var past = $('#past');
+var past = $('#past'), SCROLLED = 60;
+// The picture at the top of the panel, for the map's dashed line: this stop's newest, or whichever the reader scrolled to.
+view.beside(function(){
+  var panel = $('#feed').getBoundingClientRect();
+  if(!panel.width || panel.right > $('#map').getBoundingClientRect().left + 2){ return null; }
+  var top = Array.prototype.find.call(past.children, function(e){ var b = e.firstChild.getBoundingClientRect(); return (b.top + b.bottom) / 2 > panel.top; });
+  if(!top){ return {m:null}; }
+  var m = MEDIA[+top.dataset.n], now = STEPS[Math.max(0, stepNow)].id;
+  return {m:m.step === now || $('#feed').scrollTop > SCROLLED ? m : null, box:top.firstChild.getBoundingClientRect()};
+});
+$('#feed').addEventListener('scroll', function(){ view.tie(); });
 function feed(){
   var c = 0;
   while(c < MEDIA.length && MEDIA[c].at <= t){ c++; }
@@ -52,6 +62,7 @@ function feed(){
   if(c < shownMedia){ past.textContent = ''; shownMedia = 0; }
   for(var n = Math.max(0, shownMedia); n < c; n++){ past.prepend(entry(MEDIA[n])); }
   shownMedia = c;
+  view.tie();
   // Players are heavy: only the newest few stay loaded, unless one is in use.
   Array.prototype.slice.call(past.querySelectorAll('iframe')).slice(LIVE_VIDEOS).forEach(function(f){
     if(f === document.activeElement){ return; }
@@ -146,14 +157,16 @@ function rail(a){
   railDay = key;
   view.rail(DATA.rail.reduce(function(out, r){
     var state = s.rail[r.id], share = Trip.built(r, a.date);
+    if(share >= BUILT){ share = 1; }
     if(!state){ return out; }
     if(state === 'open'){ return out.concat({line:r.line, state:'open'}); }
     if(share < 1){ out.push({line:r.line, state:'plan'}); }
-    return share > 0 ? out.concat({line:Trip.part(r, share), state:'built'}) : out;
+    return share > 0 ? out.concat({line:Trip.part(r, share), state:'built', growing:share < 1}) : out;
   }, []));
 }
 function draw(force){
-  var a = Trip.at(t), s = STEPS[a.i], changed = a.i !== stepNow;
+  var a = Trip.at(t), s = STEPS[a.i], changed = a.i !== stepNow, shot = Trip.shot(a), cut = shot.key !== shotNow;
+  shotNow = shot.key;
   if(changed){
     stepNow = a.i;
     view.stop(s, earlier(a.i));
@@ -174,7 +187,7 @@ function draw(force){
   if(!last){ $('#hud .sums').textContent = n ? L('{n} journeys, {km} km so far', {n:n, km:num(km)}) : L('Before the journeys'); }
   $('#now').innerHTML = parts.map(function(p){ return '<div style="--c:' + COLORS[p.j.mode] + '"><i></i><span>' + esc(ends(p.j)) + '</span><b>' + num(p.km) + ' km</b></div>'; }).join('');
   $('#tip').textContent = s.title;
-  if(changed && following){ view.frame(s); }        // after the date box has its new height
+  if((changed || cut) && following){ view.frame(s, shot); }        // after the date box has its new height
   chart();
 }
 function redrawAll(){ stepNow = -1; railDay = null; var f = following; following = false; draw(); following = f; }
@@ -240,15 +253,16 @@ function tick(now){
   requestAnimationFrame(tick);
 }
 // --- Narration: each stop's text, read aloud --------------------------------------------
-// The clip runs beside the clock: second n of the clip is second VOICE_LEAD_S + n of the stop.
+// The clip runs beside the clock: second n of the clip is second voiceAt + n of the stop.
 var clip = new Audio(), clipOf = '', narrOn = true, heardAt = 0, heardTo = 0, wait = null;
 clip.preload = 'auto';
 try { narrOn = localStorage.getItem('ssj-narr') !== 'off'; } catch(e){}
 function voice(){
-  var s = STEPS[Math.max(0, Trip.at(t).i)], at = t - s.from - Trip.VOICE_LEAD_S;
+  var s = STEPS[Math.max(0, Trip.at(t).i)], at = t - s.from - s.voiceAt;
   clearTimeout(wait);
   if(!playing || !narrOn || !s.said || at >= s.said - 0.3){ clip.pause(); return; }
-  if(clipOf !== s.id){ clip.src = 'audio/' + LANG + '/' + s.id + '.mp3?v=' + s.said; clipOf = s.id; }
+  if(clipOf !== s.id){ clip.src = 'audio/' + LANG + '/' + s.id + '.mp3?v=' + s.clip[LANG]; clipOf = s.id; }
+  if(at < 0){ clip.pause(); wait = setTimeout(voice, Math.max(40, -at * 1000 / rate())); return; }
   clip.playbackRate = Math.max(0.5, Math.min(2, rate()));
   clip.currentTime = Math.max(0, at);
   heardAt = performance.now(); heardTo = -1;
@@ -265,7 +279,7 @@ $('#narr').onclick = function(){ narrOn = !narrOn; try { localStorage.setItem('s
 $('#narr').setAttribute('aria-pressed', String(narrOn));
 
 function goStep(i){ i = Math.max(0, Math.min(STEPS.length - 1, i)); follow(true); t = Trip.start(i) + 0.001; stepNow = -1; draw(); voice(); }
-function follow(on){ if(on && !following){ following = true; view.frame(STEPS[Math.max(0, stepNow)]); } following = on; $('#follow').hidden = on; }
+function follow(on){ if(on && !following){ following = true; view.frame(STEPS[Math.max(0, stepNow)], Trip.shot(Trip.at(t))); } following = on; $('#follow').hidden = on; }
 view.hands(function(){ follow(false); });
 $('#follow').onclick = function(){ follow(true); };
 $('#play').onclick = function(){ setPlay(!playing); };
@@ -314,10 +328,16 @@ $('#end').addEventListener('click', function(ev){
 });
 
 // --- Start ------------------------------------------------------------------------
-dock.panel({id:'feed', side:'left', width:300, bottom:'0px'});
+dock.panel({id:'feed', side:'left', width:'33.333vw', bottom:'0px'});
 dock.panel({id:'panel', side:'right', width:390, bottom:'0px'});
 dock.strip({id:'strip', prop:'--strip', min:96, max:0.5, play:$('#play'), slim:88});
-window.addEventListener('resize', function(){ view.size(); chart(); });
+// A panel that opens, shuts or is dragged changes the map's shape: fit the scene again once it rests.
+var refit = null;
+window.addEventListener('resize', function(){
+  view.size(); chart();
+  clearTimeout(refit);
+  refit = setTimeout(function(){ if(following && stepNow >= 0){ view.frame(STEPS[stepNow], Trip.shot(Trip.at(t))); } }, REFIT_MS);
+});
 rows();
 var first = STEPS.findIndex(function(s){ return s.id === location.hash.slice(1); });
 if(first > 0){ $('#splash').hidden = true; }

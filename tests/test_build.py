@@ -41,6 +41,12 @@ class Parts(unittest.TestCase):
     def test_every_source_of_a_row_is_kept(self):
         self.assertEqual(len(build.links('A|https://a.org;B|https://b.org')), 2)
 
+    def test_shots_are_in_order_and_named(self):
+        self.assertEqual(build.shots('0:a+b;0.5:a;0.8:goal', ['a', 'b']), [[0, ['a', 'b']], [0.5, ['a']], [0.8, ['goal']]])
+        for bad in ('0:c', '0:a;0.5:b;0.4:a', '0.2:a'):
+            with self.assertRaises(ValueError):
+                build.shots(bad, ['a', 'b'])
+
     def test_simplify_keeps_the_ends(self):
         line = [[20, 45], [20.00001, 45.1], [20, 45.2]]
         self.assertEqual(build.simplify(line), [line[0], line[2]])
@@ -56,6 +62,12 @@ class Data(unittest.TestCase):
         for j in self.d['journeys']:
             for a, b in zip(j['anchors'], j['anchors'][1:]):
                 self.assertLessEqual((b[1] - a[1]) / (b[0] - a[0]), most[j['mode']], (j['id'], a, b))
+
+    def test_camera_visits_every_journey(self):
+        for s in self.d['steps']:
+            seen = {x for _, ids in s['shots'] for x in ids}
+            if s['journeys'] and 'all' not in seen:
+                self.assertEqual(set(s['journeys']) - seen, set(), s['id'])
 
     def test_every_stop_has_both_voices(self):
         for s in self.d['steps']:

@@ -11,7 +11,7 @@ Open `index.html` through any web server, for example `python3 -m http.server`. 
 | File | What it holds |
 |---|---|
 | `data/journeys.csv` | one row per journey; `via` is `Town@day;~Town`, where `@` marks a dated stop and `~` our guess |
-| `data/steps.csv` | the story's stops and texts |
+| `data/steps.csv` | the story's stops and texts; `shots` is what the camera shows: `share of the stop:journeys`, `all` or `goal`, in order |
 | `data/media.csv` | photos and videos, made by `tools/media.py` |
 | `data/trains.csv` | the day's trains between Belgrade and Subotica, for the last stop; replace it when the timetable changes (December 2027) |
 | `data/sr/` | the Serbian of the three tables above; `i18n-sr.js` has the page's own words |

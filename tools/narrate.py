@@ -22,7 +22,7 @@ SAY_FIX = {
            ('Mrčajevci', 'Mrchayevtsi'), ('Bačka Topola', 'Bachka Topola'), ('Kragujevac', 'Kragooyevats'), ('Kraljevo', 'Kralyevo'), ('Užice', 'Oozhitse'), ('Šabac', 'Shabats'), ('Vršac', 'Vrshats'),
            ('Valjevo', 'Valyevo'), ('Loznica', 'Loznitsa'), ('Zaječar', 'Zayechar'), ('Bujanovac', 'Booyanovats'), ('Vranje', 'Vranye'), ('Zrenjanin', 'Zrenyanin'), ('Subotica', 'Soobotitsa'), ('Bogatić', 'Bogatich'),
            ('Stepanovićevo', 'Stepanovichevo'), ('Zmajevo', 'Zmayevo'), ('Gornji Milanovac', 'Gornyi Milanovats'), ('Anja', 'Anya'), ('DW, citing', 'Deutsche Welle, citing'), ('Varadin', 'Varadeen'),
-           ('Novi Sad', 'Novee sudd')],   # rhymes with mud; a capital S makes the voice say 'sood'. After the pairs above that contain the name
+           ('Novi Sad', 'Nawvy sudd')],   # short o ('Novee' comes out 'nohvee', 'Novvy' 'nahvee'); sudd rhymes with mud, a capital S makes it 'sood'. After the pairs above that contain the name
     'sr': [('11:52', '11 i 52'), ('km/h', 'kilometara na sat'), (' km', ' kilometara'), ('%', ' odsto'), ('Novi Sad–Subotica', 'Novi Sad, Subotica'), ('Beograd–Novi Sad', 'Beograd, Novi Sad')],
 }
 
