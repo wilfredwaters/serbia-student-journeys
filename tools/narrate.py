@@ -21,7 +21,8 @@ SAY_FIX = {
            ('Čortanovci', 'Chortanovtsi'), ('Radonjić', 'Radonyich'), ('Crnčević', 'Tsrnchevich'), ('Vukašin', 'Vookashin'), ('Vučić', 'Voochich'), ('Niš', 'Neesh'), ('Čačak', 'Chachak'),
            ('Mrčajevci', 'Mrchayevtsi'), ('Bačka Topola', 'Bachka Topola'), ('Kragujevac', 'Kragooyevats'), ('Kraljevo', 'Kralyevo'), ('Užice', 'Oozhitse'), ('Šabac', 'Shabats'), ('Vršac', 'Vrshats'),
            ('Valjevo', 'Valyevo'), ('Loznica', 'Loznitsa'), ('Zaječar', 'Zayechar'), ('Bujanovac', 'Booyanovats'), ('Vranje', 'Vranye'), ('Zrenjanin', 'Zrenyanin'), ('Subotica', 'Soobotitsa'), ('Bogatić', 'Bogatich'),
-           ('Stepanovićevo', 'Stepanovichevo'), ('Zmajevo', 'Zmayevo'), ('Gornji Milanovac', 'Gornyi Milanovats'), ('Anja', 'Anya'), ('DW, citing', 'Deutsche Welle, citing'), ('Varadin', 'Varadeen')],
+           ('Stepanovićevo', 'Stepanovichevo'), ('Zmajevo', 'Zmayevo'), ('Gornji Milanovac', 'Gornyi Milanovats'), ('Anja', 'Anya'), ('DW, citing', 'Deutsche Welle, citing'), ('Varadin', 'Varadeen'),
+           ('Novi Sad', 'Novee Sud')],   # Wil's respelling; after the pairs above that contain the name
     'sr': [('11:52', '11 i 52'), ('km/h', 'kilometara na sat'), (' km', ' kilometara'), ('%', ' odsto'), ('Novi Sad–Subotica', 'Novi Sad, Subotica'), ('Beograd–Novi Sad', 'Beograd, Novi Sad')],
 }
 
