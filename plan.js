@@ -1,5 +1,6 @@
 // "Map your movement": where the reader ends. They tap a route of their own, anywhere in the world.
 //
+//   turning globe --> tap a region --> the map there
 //   map taps --> dashed line --> distance, days at the students' pace, a journey about as long
 //            --> text to copy, a link into a maps service, or a GPX file
 //
@@ -31,6 +32,11 @@ function fit(a, n){
   return out.concat([last(a)]);
 }
 var box = document.getElementById('plan'), stops = [], on = false;
+var DRAFT = '#1d1d1f';       // the reader's own route is black; the movements they saw are red
+var hint = document.createElement('div');
+hint.id = 'hint'; hint.hidden = true;
+hint.innerHTML = '<b>' + L('Where will you move?') + '</b><span>' + L('Tap a region to zoom in, then tap where you start.') + '</span> <span class="more">' + L('In red: the movements from this story. Tap one to see its route.') + '</span>';
+document.getElementById('map').appendChild(hint);
 function $(s){ return box.querySelector(s); }
 
 box.innerHTML = '<h2>' + L('Map your movement') + '</h2>'
@@ -38,10 +44,15 @@ box.innerHTML = '<h2>' + L('Map your movement') + '</h2>'
   + '<form novalidate><label for="p-mode">' + L('How?') + '</label><select id="p-mode">' + MODES.map(function(m){ return '<option value="' + m[0] + '">' + L(m[1]) + '</option>'; }).join('') + '</select>'
   + '<ol></ol><p class="sum" aria-live="polite"></p>'
   + '<label for="p-goal">' + L('What change are you moving for?') + '</label><input id="p-goal" maxlength="160">'
-  + '<p class="err" role="alert"></p><div class="acts"><button type="button" class="go" data-do="copy">' + L('Copy my plan') + '</button><button type="button" data-do="clear">' + L('Clear') + '</button></div></form>'
+  + '<p class="err" role="alert"></p><div class="acts"><button type="button" class="go" data-do="copy">' + L('Copy my plan') + '</button><button type="button" data-do="world">' + L('Turn the globe') + '</button><button type="button" data-do="clear">' + L('Clear') + '</button></div></form>'
   + '<div class="on" hidden><h3>' + L('Take it further in') + '</h3><div class="maps"></div><p class="note left"></p><p class="note">' + L('A maps service sees the places you send it. The GPX file works in Organic Maps, OsmAnd, Komoot and most GPS devices, without telling anyone.') + '</p></div>'
   + '<p class="warn">' + L('Your plan stays on this page unless you send it somewhere. Before you share it, think about who could use it to find you.') + '</p>';
 
+// The turning globe. A tap on it zooms in; closer, taps add places.
+function world(){ view.ready(function(){ view.turn(); hinted(); }); }
+function hinted(){ hint.hidden = !on || view.near(); }
+view.zoomed(hinted);
+function tapped(p){ if(view.near()){ add(p); } else { view.land(p); } }
 function say(s){ $('.err').textContent = s || ''; }
 function mode(){ return $('#p-mode').value; }
 function length(){ return stops.reduce(function(a, s, n){ return n ? a + Trip.dist(stops[n - 1].p, s.p) : 0; }, 0); }
@@ -67,7 +78,7 @@ function show(){
   }).join('');
   $('.sum').textContent = sum();
   handOff();
-  if(on){ view.draft(stops.map(function(s){ return s.p; }), COLORS[mode()]); }
+  if(on){ view.draft(stops.map(function(s){ return s.p; }), DRAFT); }
 }
 function handOff(){
   var at = stops.map(function(s){ return s.p; }), short = MAPS.filter(function(m){ return at.length - 2 > m.most; });
@@ -100,6 +111,7 @@ box.addEventListener('click', function(ev){
   var b = ev.target.closest('button');
   if(!b){ return; }
   if(b.dataset.drop !== undefined){ stops.splice(+b.dataset.drop, 1); return show(); }
+  if(b.dataset.do === 'world'){ return world(); }
   if(b.dataset.do === 'clear'){ stops = []; $('form').reset(); say(); return show(); }
   if(stops.length < 2){ return say(L('Tap at least two places on the map.')); }
   if(b.dataset.do === 'gpx'){
@@ -115,8 +127,14 @@ box.addEventListener('click', function(ev){
 return {
   // The planner is open: map taps add places. Call after AddForm.open, which lets go of the map.
   open:function(yes){
+    if(!yes && on){ view.ready(function(){ view.plan(false); }); }
+    if(yes && !on){ view.ready(function(){ view.plan(true); }); }
     on = yes;
-    if(yes){ view.onTap(add); view.ready(show); }
-  }
+    document.body.classList.toggle('planning', yes);
+    if(!yes){ hint.hidden = true; return; }
+    view.onTap(tapped);
+    view.ready(show);
+  },
+  world:world
 };
 })();

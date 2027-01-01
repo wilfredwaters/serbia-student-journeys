@@ -9,7 +9,7 @@
 //   view.trains(list)        [{id, p, soko, say}] the trains on the line, as round badges
 //   view.media(list, newest, pick)   a dot for each item seen; the newest as a picture
 //   view.frame(step)         camera on the stop        view.hands(fn)  the reader moved the map
-//   view.show(layer, on)  view.mode(mode, on)  view.base(name)  view.shape(type)
+//   view.show(layer, on)  view.mode(mode, on)  view.base(name)
 //   view.draft(points, color)  view.onTap(fn)          the form's own line; map taps
 var COLORS = {walk:'#d7263d', bike:'#1f6fd1', run:'#d96a00'};
 var ICONS = {   // Material Icons, Apache License 2.0
@@ -36,8 +36,9 @@ var LAYERS = {journeys:['live-case', 'live'], past:['past'], rail:['rail-plan-ca
 var PROTEST = '#7b2cbf';
 var WORKS = '#ffc800', WORKS_EDGE = '#1d1d1f';                               // the railway being built: yellow and black, like a barrier
 var VOTES = ['#ff4a5c', '#c3c8d0', '#7c8bff'], NIGHT = '#12141b', VEIL = .9, DOT_PX = 3.1, REACH = 7, COUNT_MS = 6000, COUNT_STEP_MS = 100;   // the chart colors, brighter for the dark map; DOT_PX at zoom 7, where tools/votes.py gives each dot 6.4 px
-var SERBIA = [[18.82, 42.23], [23.0, 46.19]], PULSE_MS = 900;
+var SERBIA = [[18.82, 42.23], [23.0, 46.19]], PULSE_MS = 900, LAND_ZOOM = 6.5, FAR_ZOOM = 4, GLOBE_SHARE = 1;      // FAR_ZOOM: too wide to place a start by a tap
 var PLACE_ZOOM = 10.5, ARRIVE_ZOOM = 11.5, FADED = 0.35, STATION_ZOOM = 15, MAX_ZOOM = 10.5, GLIDE_MS = 1800;
+var LOCAL = ['coalesce', ['get', LANG === 'sr' ? 'name:sr-Latn' : 'name:en'], ['get', 'name:latin'], ['get', 'name']];      // place names, in the reader's language if the map has them
 var calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 var ROUND = {'line-cap':'round', 'line-join':'round'};
 function set(features){ return {type:'FeatureCollection', features:features}; }
@@ -50,11 +51,11 @@ function wide(a, b, c){ return ['interpolate', ['linear'], ['zoom'], 4, a, 8, b,
 
 var map = new maplibregl.Map({
   container:'map', pixelRatio:Math.min(window.devicePixelRatio || 1, 1.5), center:[20.4, 45.6], zoom:6, attributionControl:{compact:true},
-  style:{version:8, glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+  style:{version:8, projection:{type:'globe'}, glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
     sources:{
       openmaptiles:Object.assign({attribution:'OpenFreeMap © OpenMapTiles, data © OpenStreetMap contributors · Routes: OSRM, FOSSGIS'}, BASEMAP.sources.openmaptiles),
       sat:{type:'raster', tiles:[ESRI], tileSize:256, maxzoom:19, attribution:'Imagery: Esri, Maxar, Earthstar Geographics'},
-      votes:source(), protests:source(), beyond:source(), past:source(), live:source(), rail:source(), towns:source(), media:source(), draft:source()
+      votes:source(), protests:source(), beyond:source(), past:source(), live:source(), rail:source(), towns:source(), media:source(), draft:source(), ideas:source()
     },
     layers:BASEMAP.layers.concat([
       {id:'sat', type:'raster', source:'sat', layout:{visibility:'none'}},
@@ -69,6 +70,8 @@ var map = new maplibregl.Map({
       {id:'rail-head', type:'circle', source:'rail', filter:['==', ['get', 'state'], 'head'], paint:{'circle-radius':wide(4, 9, 11), 'circle-color':WORKS, 'circle-stroke-color':WORKS_EDGE, 'circle-stroke-width':wide(2, 4, 4)}},
       {id:'live-case', type:'line', source:'live', layout:ROUND, paint:{'line-color':'#fff', 'line-width':wide(5, 7, 10)}},
       {id:'live', type:'line', source:'live', layout:ROUND, paint:{'line-color':byMode, 'line-width':wide(3, 4.5, 7)}},
+      {id:'places', type:'symbol', source:'openmaptiles', 'source-layer':'place', minzoom:4, filter:['match', ['get', 'class'], ['city', 'town', 'village'], true, false], layout:{visibility:'none', 'text-field':LOCAL, 'text-font':['Noto Sans Regular'], 'text-size':13, 'symbol-sort-key':['get', 'rank']}, paint:{'text-color':'#333', 'text-halo-color':'#fff', 'text-halo-width':1.5}},
+      {id:'ideas', type:'line', source:'ideas', filter:['==', ['geometry-type'], 'LineString'], layout:ROUND, paint:{'line-color':COLORS.walk, 'line-width':wide(2, 3, 5), 'line-opacity':.6}},
       {id:'draft', type:'line', source:'draft', filter:['==', ['geometry-type'], 'LineString'], layout:ROUND, paint:{'line-color':['get', 'color'], 'line-width':4, 'line-dasharray':[1, 1.6]}},
       {id:'draft-dots', type:'circle', source:'draft', filter:['==', ['geometry-type'], 'Point'], paint:{'circle-radius':7, 'circle-color':['get', 'color'], 'circle-stroke-color':'#fff', 'circle-stroke-width':2}},
       {id:'veil', type:'background', paint:{'background-color':NIGHT, 'background-opacity':0, 'background-opacity-transition':{duration:900}}},
@@ -91,6 +94,9 @@ map.addControl(new maplibregl.GeolocateControl({fitBoundsOptions:{maxZoom:10}}),
 var ready = false, waiting = [], off = {}, movers = {}, badges = {}, asked = 0, cross = null, shot = null, shotOf = null, dots = -1, pickMedia = function(){}, tap = null, handsFn = function(){}, resizedFn = function(){};
 map.on('load', function(){
   map.getContainer().querySelector('.maplibregl-ctrl-attrib').classList.remove('maplibregl-compact-show');
+  // MapLibre skips its first size check: panels that opened before it would leave the map stretched.
+  new ResizeObserver(function(){ var c = map.getCanvas(), k = map.getContainer(); if(c.clientWidth !== k.clientWidth || c.clientHeight !== k.clientHeight){ map.resize(); } }).observe(map.getContainer());
+  map.resize();
   ready = true;
   waiting.forEach(function(fn){ fn(); });
 });
@@ -266,6 +272,7 @@ map.on('move', tie);
 map.on('resize', tie);
 map.on('resize', function(){ resizedFn(); });
 function frame(step, shot){
+  halt();
   var pts = (shot.journeys || (shot.goal || shot.country ? [] : step.js)).concat(shot.rail || [], (shot.places || []).map(function(p){ return {line:[p]}; })).reduce(function(a, j){ return a.concat(j.line); }, []), box = map.getContainer(), small = box.clientWidth < 700;
   if(shot.country){ pts = SERBIA; }
   if(!pts.length && !shot.goal && step.kind === 'rail' && step.id !== 'reopen'){ pts = DATA.rail.reduce(function(a, s){ return step.rail[s.id] && (step.id !== 'open2' || s.id !== 'hu') && (step.id !== 'now' || s.id === 'bg-ns' || s.id === 'ns-su') ? a.concat(s.line) : a; }, []); }
@@ -274,6 +281,14 @@ function frame(step, shot){
   var h = box.clientHeight, w = box.clientWidth, hud = box.querySelector('#hud');   // only when it floats on the map
   map.fitBounds(b, {padding:{top:hud ? Math.min(hud.offsetHeight + 30, h * .36) : Math.min(50, h * .12), bottom:Math.min(50, h * .12), left:Math.min(small ? 24 : 70, w * .1), right:Math.min(small ? 50 : 130, w * .16)}, maxZoom:MAX_ZOOM, duration:calm ? 0 : GLIDE_MS, essential:true});
 }
+var unspin = null, unlabel = null;
+function halt(){ if(unspin){ unspin(); unspin = null; } }
+['mousedown', 'touchstart', 'wheel'].forEach(function(e){ map.on(e, halt); });
+function fitLines(lines){
+  var b = new maplibregl.LngLatBounds();
+  lines.forEach(function(l){ l.forEach(function(p){ b.extend(p); }); });
+  map.fitBounds(b, {padding:50, maxZoom:12, duration:calm ? 0 : GLIDE_MS, essential:true});
+}
 function show(layer, on){ off[layer] = !on; LAYERS[layer].forEach(function(id){ map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none'); }); }
 return {
   ready:function(fn){ if(ready){ fn(); } else { waiting.push(fn); } },
@@ -281,11 +296,23 @@ return {
   rail:function(list){ put('rail', list.map(function(x){ return line(x.line, {state:x.state}); }).concat(list.filter(function(x){ return x.growing; }).map(function(x){ return dot(x.line[x.line.length - 1], {state:'head'}); }))); },
   mode:function(m, on){ off[m] = !on; },
   base:function(n){ map.setLayoutProperty('sat', 'visibility', n === 'sat' ? 'visible' : 'none'); },
-  shape:function(t){ map.setProjection({type:t}); },
   resized:function(fn){ resizedFn = fn; },
   hands:function(fn){ handsFn = fn; },
   draft:function(pts, color){ put('draft', (pts.length > 1 ? [line(pts, {color:color})] : []).concat(pts.map(function(p){ return dot(p, {color:color}); }))); },
   onTap:function(fn){ tap = fn; },
+  // Planning starts on the turning globe, with the closing scene's routes to learn from.
+  plan:function(yes){
+    halt(); if(unlabel){ unlabel(); unlabel = null; }
+    put('ideas', yes ? [].concat.apply([], Globe.ideas.map(function(i){ return i.lines.map(function(l){ return line(l); }); })) : []);
+    map.setLayoutProperty('places', 'visibility', yes ? 'visible' : 'none');
+    ['towns', 'town-dots'].forEach(function(id){ map.setLayoutProperty(id, 'visibility', yes || off.towns ? 'none' : 'visible'); });
+    if(yes){ unlabel = Globe.labels(map, function(i){ halt(); fitLines(i.frame); }); }
+  },
+  turn:function(){ halt(); unspin = Globe.spin(map, GLOBE_SHARE); },
+  halt:halt,
+  near:function(){ return map.getZoom() >= FAR_ZOOM; },
+  land:function(p){ halt(); map.flyTo({center:p, zoom:LAND_ZOOM, duration:calm ? 0 : GLIDE_MS, essential:true}); },
+  zoomed:function(fn){ map.on('zoomend', fn); },
   go:function(p){ map.easeTo({center:p, zoom:Math.max(map.getZoom(), 8), duration:calm ? 0 : 600}); },
   size:function(){ map.resize(); }
 };

@@ -139,7 +139,6 @@ SEARCH.box({mount:$('#search'), placeholder:L('Search towns, universities, ralli
 document.querySelectorAll('[data-layer]').forEach(function(c){ c.onchange = function(){ view.show(c.dataset.layer, c.checked); redrawAll(); }; });
 document.querySelectorAll('[data-mode]').forEach(function(b){ b.onclick = function(){ var on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on)); view.mode(b.dataset.mode, on); redrawAll(); }; });
 $('#base').onchange = function(ev){ view.base(ev.target.value); };
-$('#shape').onchange = function(ev){ view.shape(ev.target.value); };
 
 // --- The moment on the map -----------------------------------------------------
 var OPENING = 'open1', signNow = '';
@@ -311,7 +310,7 @@ document.addEventListener('keydown', function(ev){
 });
 
 // The planner has no tab: the end screen and the last stop lead to it.
-function move(){ setPlay(false); follow(false); document.body.classList.remove('no-right'); tab('plan'); }
+function move(){ setPlay(false); follow(false); document.body.classList.remove('no-right'); tab('plan'); Plan.world(); }
 $('#story').addEventListener('click', function(ev){ if(ev.target.closest('.move button')){ move(); } });
 
 // --- Splash, end, tutorial ----------------------------------------------------------

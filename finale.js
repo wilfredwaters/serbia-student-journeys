@@ -9,38 +9,38 @@
 var Finale = (function(){
 'use strict';
 var F = DATA.finale, CUES = F.cues[LANG], ASK = CUES[CUES.length - 1], OPEN = CUES[CUES.length - 2], SILENT_S = 30, TICK_MS = 40, PAD = {top:30, bottom:34, left:46, right:46}, STALL_MS = 4000;
-var OUT_S = .4, OUT_MS = 2200, WIDEN_MS = 1200, OUT_PAD = 12, SPECK = .05, SHORT = .15, MIDDLE = 3, WORLD = {center:[12, 28], zoom:.9};   // a walk under these shares of its country shows as a dot, or as a line without its names
+var OUT_S = .4, OUT_MS = 2200, WIDEN_MS = 1200, OUT_PAD = {top:46, bottom:12, left:12, right:12}, START = [[19.4, 43.1], [22, 45.6]], SPECK = .05, SHORT = .15, MIDDLE = 3, GLOBE_SHARE = 1.04;   // a walk under these shares of its country shows as a dot, or as a line without its names
 var box = document.getElementById('end'), row = box.querySelector('.walks');
 var calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-var clip = new Audio(), maps = [], timer = null, began = 0, sound = false, moved = 0, heard = 0, yours = null, asking = false, settle = null;
+var clip = new Audio(), maps = [], timer = null, began = 0, sound = false, moved = 0, heard = 0, yours = null, unspin = null, asking = false, settle = null;
 clip.preload = 'none';
 
 var panels = F.walks.map(function(w){
   var lines = w.line ? [w.line] : DATA.journeys.map(function(j){ return j.line; }), el = document.createElement('figure');
-  el.innerHTML = '<div class="m" aria-hidden="true"></div><figcaption><b>' + esc(w[LANG][0]) + '</b><small>' + esc(w[LANG][1]) + '</small><span>' + esc(w[LANG][2]) + '</span></figcaption>';
+  el.innerHTML = '<div class="m" aria-hidden="true"></div><strong class="land">' + esc(w.land[LANG]) + '</strong><figcaption><b>' + esc(w[LANG][0]) + '</b><small>' + esc(w[LANG][1]) + '</small><span>' + esc(w[LANG][2]) + '</span></figcaption>';
   row.appendChild(el);
   return {el:el, w:w, tracks:lines.map(function(l){ return Trip.measure({line:l}); })};
 });
 // The reader's own panel, in the middle; the whole of it leads to the planner.
 var you = document.createElement('button');
 you.type = 'button'; you.className = 'you'; you.dataset.go = 'plan';
-you.innerHTML = '<span class="m" aria-hidden="true"></span><span class="ask"><b>' + L('Where will you move?') + '</b><span>' + L('Map your movement') + '</span></span>';
+you.innerHTML = '<span class="ask"><b>' + L('Where will you move?') + '</b><span class="m" aria-hidden="true"></span><span class="say">' + L('Map your movement') + '</span><small>' + L('Then send it to Google Maps, Apple Maps or another app.') + '</small></span>';
 row.insertBefore(you, row.children[MIDDLE]);
 function set(features){ return {type:'FeatureCollection', features:features}; }
 function feature(type, c, p){ return {type:'Feature', properties:p || {}, geometry:{type:type, coordinates:c}}; }
 function open(p, n){
   var b = new maplibregl.LngLatBounds(), ends = p.w.ends && p.w.ends[LANG], l = p.tracks[0].line;
   p.tracks.forEach(function(t){ t.line.forEach(function(c){ b.extend(c); }); });
-  if(!p.w.line){ b = new maplibregl.LngLatBounds([18.9, 42.9], [22.7, 46.2]); }          // Serbia, not Strasbourg and Brussels
+  if(!p.w.line){ b = new maplibregl.LngLatBounds(START); }          // the heart of Serbia, until its border is shown
   var land = F.countries[p.w.country], share = land && Math.max(b.getEast() - b.getWest(), b.getNorth() - b.getSouth()) / (land.box[1][0] - land.box[0][0]);
-  p.home = b; p.land = land; p.speck = share < SPECK; p.short = share < SHORT; p.out = false;
+  p.land = land; p.speck = share < SPECK; p.short = share < SHORT; p.out = false;
   var m = new maplibregl.Map({
     container:p.el.querySelector('.m'), interactive:false, attributionControl:false, pixelRatio:1, bounds:b, fitBoundsOptions:{padding:ends ? PAD : 10}, fadeDuration:0,
-    style:{version:8, glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
-      sources:Object.assign({}, BASEMAP.sources, {land:{type:'geojson', data:set(land ? land.lines.map(function(l){ return feature('Polygon', [l]); }) : [])}, go:{type:'geojson', data:set([])}, ends:{type:'geojson', data:set(ends ? [feature('Point', l[0], {name:ends[0]}), feature('Point', l[l.length - 1], {name:ends[1]})] : [])}}),
+    style:{version:8, projection:{type:'globe'}, glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+      sources:Object.assign({}, BASEMAP.sources, {land:{type:'geojson', buffer:0, data:set(land ? land.lines.map(function(l){ return feature('Polygon', [l]); }).concat(land.lines.map(function(l){ return feature('LineString', l.concat([l[0]])); })) : [])}, go:{type:'geojson', data:set([])}, ends:{type:'geojson', data:set(ends ? [feature('Point', l[0], {name:ends[0]}), feature('Point', l[l.length - 1], {name:ends[1]})] : [])}}),
       layers:BASEMAP.layers.concat([
-        {id:'land', type:'fill', source:'land', paint:{'fill-color':COLORS.walk, 'fill-opacity':0, 'fill-opacity-transition':{duration:OUT_MS}}},
-        {id:'border', type:'line', source:'land', layout:{'line-join':'round'}, paint:{'line-color':'#1d1d1f', 'line-width':1.8, 'line-opacity':0, 'line-opacity-transition':{duration:OUT_MS}}},
+        {id:'land', type:'fill', source:'land', filter:['==', ['geometry-type'], 'Polygon'], paint:{'fill-antialias':false, 'fill-color':COLORS.walk, 'fill-opacity':0, 'fill-opacity-transition':{duration:OUT_MS}}},
+        {id:'border', type:'line', source:'land', filter:['==', ['geometry-type'], 'LineString'], layout:{'line-join':'round'}, paint:{'line-color':'#1d1d1f', 'line-width':1.8, 'line-opacity':0, 'line-opacity-transition':{duration:OUT_MS}}},
         {id:'case', type:'line', source:'go', filter:['==', ['geometry-type'], 'LineString'], layout:{'line-cap':'round', 'line-join':'round'}, paint:{'line-color':'#fff', 'line-width':ends ? 8 : 4}},
         {id:'go', type:'line', source:'go', filter:['==', ['geometry-type'], 'LineString'], layout:{'line-cap':'round', 'line-join':'round'}, paint:{'line-color':COLORS.walk, 'line-width':ends ? 5 : 2.2}},
         {id:'ends', type:'circle', source:'ends', paint:{'circle-radius':5, 'circle-color':'#fff', 'circle-stroke-color':'#1d1d1f', 'circle-stroke-width':2}},
@@ -57,9 +57,10 @@ function country(p, n, ms){
   m.fitBounds(p.land.box, {padding:OUT_PAD, duration:calm ? 0 : ms, essential:true});
   if(p.out){ return; }
   p.out = true;
+  p.el.classList.add('out');
   m.setPaintProperty('land', 'fill-opacity', .1);
   m.setPaintProperty('border', 'line-opacity', 1);
-  m.setPaintProperty('go', 'line-width', 3); m.setPaintProperty('case', 'line-width', 5);
+  if(p.w.ends){ m.setPaintProperty('go', 'line-width', 3); m.setPaintProperty('case', 'line-width', 5); }
   m.setPaintProperty('ends', 'circle-radius', p.speck ? 6 : p.short ? 0 : 3.5);
   if(p.short){ m.setLayoutProperty('names', 'visibility', 'none'); m.setPaintProperty('ends', 'circle-stroke-width', p.speck ? 2 : 0); }
   if(p.speck){ m.setPaintProperty('ends', 'circle-color', COLORS.walk); m.setPaintProperty('ends', 'circle-stroke-color', '#fff'); }
@@ -68,9 +69,13 @@ function country(p, n, ms){
 function ask(){
   asking = true;
   box.classList.add('asking');
-  yours = new maplibregl.Map(Object.assign({container:you.querySelector('.m'), interactive:false, attributionControl:false, pixelRatio:1, fadeDuration:0, style:{version:8, sources:BASEMAP.sources, layers:BASEMAP.layers}}, WORLD));
+  yours = new maplibregl.Map({container:you.querySelector('.m'), interactive:false, attributionControl:false, pixelRatio:1, fadeDuration:0,
+    style:{version:8, projection:{type:'globe'}, sources:Object.assign({ideas:{type:'geojson', data:set([].concat.apply([], Globe.ideas.map(function(i){ return i.lines.map(function(l){ return feature('LineString', l); }); })))}}, BASEMAP.sources),
+      layers:BASEMAP.layers.concat([{id:'ideas', type:'line', source:'ideas', paint:{'line-color':COLORS.walk, 'line-width':2}}])}});
+  Globe.labels(yours);
   settle = setTimeout(function(){
-    panels.forEach(function(p, n){ if(p.out){ country(p, n, 600); } else if(maps[n] && !p.land){ maps[n].fitBounds(p.home, {padding:10, duration:calm ? 0 : 600}); } });
+    panels.forEach(function(p, n){ if(p.out){ country(p, n, 600); } });
+    yours.resize(); unspin = Globe.spin(yours, GLOBE_SHARE);
     show(you);
   }, calm ? 0 : WIDEN_MS);
 }
@@ -111,7 +116,7 @@ return {
   open:function(voice){
     box.hidden = false;
     sound = voice && !calm; began = moved = performance.now(); heard = 0;
-    panels.forEach(function(p, n){ p.drawn = null; if(!maps[n]){ open(p, n); } });
+    panels.forEach(function(p, n){ p.drawn = null; p.el.classList.remove('out'); if(!maps[n]){ open(p, n); } });
     if(voice){
       if(!clip.src){ clip.src = 'audio/' + LANG + '/finale.mp3?v=' + F.clip[LANG]; }
       clip.currentTime = 0;
@@ -125,6 +130,7 @@ return {
     clip.pause();
     clearTimeout(settle);
     box.classList.remove('asking'); you.classList.remove('now'); asking = false;
+    if(unspin){ unspin(); unspin = null; }
     if(yours){ yours.remove(); yours = null; }
     clearInterval(timer); timer = null;
     maps.forEach(function(m){ m.remove(); });                  // phones allow only a few maps at once

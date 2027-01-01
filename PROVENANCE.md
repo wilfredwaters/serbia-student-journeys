@@ -27,7 +27,8 @@ the walks and rides at home in the same days. So the date steps back when the na
 **Closing scene.** `data/walks.csv` holds the sources; `tools/walks.py` draws the lines along today's main roads (OSRM), with the
 Mahi crossing straight, since Gandhi went by boat. Captions use the reported lengths, not the drawn ones. Mamdani walked the
 length of Manhattan in a little over eight hours (Hell Gate), not the whole city in a day; his way down the island is our guess.
-Country borders: Natural Earth 1:10m (public domain), thinned by `tools/countries.py`. They show control on the ground; India's is disputed.
+Country borders: Natural Earth 1:10m (public domain), thinned by `tools/countries.py`. They show control on the ground; India's
+is disputed, and so is Serbia's with Kosovo, which this source draws as a separate country.
 
 **Protest towns.** `data/protests.csv`: 31 towns Wikipedia's two timelines (November–December 2024, January–July 2025; read
 1 January 2027) date a protest or blockade in, each at the first date usable there. Niš is at 15 December because the timeline
