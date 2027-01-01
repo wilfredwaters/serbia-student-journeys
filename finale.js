@@ -24,7 +24,7 @@ var panels = F.walks.map(function(w){
 // The reader's own panel, in the middle; the whole of it leads to the planner.
 var you = document.createElement('button');
 you.type = 'button'; you.className = 'you'; you.dataset.go = 'plan';
-you.innerHTML = '<span class="ask"><b>' + L('Where will you move?') + '</b><span class="m" aria-hidden="true"></span><span class="say">' + L('Map your movement') + '</span><small>' + L('Then send it to Google Maps, Apple Maps or another app.') + '</small></span>';
+you.innerHTML = '<span class="ask"><b>' + L('Where will you move?') + '</b><span class="m" aria-hidden="true"></span><span class="say">' + L('Map your movement') + '</span><small class="cap"><i></i>' + L('Capitals of countries scoring 8 or more out of 10 for state-embedded actors, Global Organized Crime Index 2025') + '</small><small>' + L('Then send it to Google Maps, Apple Maps or another app.') + '</small></span>';
 row.insertBefore(you, row.children[MIDDLE]);
 function set(features){ return {type:'FeatureCollection', features:features}; }
 function feature(type, c, p){ return {type:'Feature', properties:p || {}, geometry:{type:type, coordinates:c}}; }
@@ -71,8 +71,8 @@ function ask(){
   asking = true;
   box.classList.add('asking');
   yours = new maplibregl.Map({container:you.querySelector('.m'), interactive:false, attributionControl:false, pixelRatio:1, fadeDuration:0,
-    style:{version:8, projection:{type:'globe'}, sources:Object.assign({ideas:{type:'geojson', data:set([].concat.apply([], Globe.ideas.map(function(i){ return i.lines.map(function(l){ return feature('LineString', l); }); })))}}, BASEMAP.sources),
-      layers:BASEMAP.layers.concat([{id:'ideas', type:'line', source:'ideas', paint:{'line-color':COLORS.walk, 'line-width':2}}])}});
+    style:{version:8, projection:{type:'globe'}, sources:Object.assign({ideas:{type:'geojson', data:set([].concat.apply([], Globe.ideas.map(function(i){ return i.lines.map(function(l){ return feature('LineString', l); }); })))}, capitals:{type:'geojson', data:Capitals.source(true)}}, BASEMAP.sources),
+      layers:BASEMAP.layers.concat([{id:'ideas', type:'line', source:'ideas', paint:{'line-color':COLORS.walk, 'line-width':2}}], Capitals.layers(false))}});
   Globe.labels(yours);
   settle = setTimeout(function(){
     panels.forEach(function(p, n){ if(p.out){ country(p, n, 600); } });

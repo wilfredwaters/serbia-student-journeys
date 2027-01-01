@@ -5,7 +5,7 @@
 //   view.draw(parts, tiny)   [{j, p, line, moving}] the journeys of this stop, as far as they are; tiny: dots in place of badges
 //   view.rail(list)          [{line, state}] plan, built or open
 //   view.sign(kind, a, b)    a label on the Belgrade–Novi Sad section: 'works' or 'open', two lines; no kind takes it away
-//   view.protests(list)      [{place, p}] towns with a protest so far, as dots
+//   view.protests(list, names)   [{place, p}] towns with a protest so far, as dots; names: by name only, in purple, among the votes
 //   view.trains(list)        [{id, p, soko, say}] the trains on the line, as round badges
 //   view.media(list, newest, pick)   a dot for each item seen; the newest as a picture
 //   view.frame(step)         camera on the stop        view.hands(fn)  the reader moved the map
@@ -55,7 +55,7 @@ var map = new maplibregl.Map({
     sources:{
       openmaptiles:Object.assign({attribution:'OpenFreeMap © OpenMapTiles, data © OpenStreetMap contributors · Routes: OSRM, FOSSGIS'}, BASEMAP.sources.openmaptiles), kosovo:BASEMAP.sources.kosovo,
       sat:{type:'raster', tiles:[ESRI], tileSize:256, maxzoom:19, attribution:'Imagery: Esri, Maxar, Earthstar Geographics'},
-      votes:source(), protests:source(), beyond:source(), past:source(), live:source(), rail:source(), towns:source(), media:source(), draft:source(), ideas:source()
+      votes:source(), protests:source(), beyond:source(), past:source(), live:source(), rail:source(), towns:source(), media:source(), draft:source(), ideas:source(), capitals:source()
     },
     layers:BASEMAP.layers.concat([
       {id:'sat', type:'raster', source:'sat', layout:{visibility:'none'}},
@@ -72,6 +72,7 @@ var map = new maplibregl.Map({
       {id:'live', type:'line', source:'live', layout:ROUND, paint:{'line-color':byMode, 'line-width':wide(3, 4.5, 7)}},
       {id:'places', type:'symbol', source:'openmaptiles', 'source-layer':'place', minzoom:4, filter:['match', ['get', 'class'], ['city', 'town', 'village'], true, false], layout:{visibility:'none', 'text-field':LOCAL, 'text-font':['Noto Sans Regular'], 'text-size':13, 'symbol-sort-key':['get', 'rank']}, paint:{'text-color':'#333', 'text-halo-color':'#fff', 'text-halo-width':1.5}},
       {id:'ideas', type:'line', source:'ideas', filter:['==', ['geometry-type'], 'LineString'], layout:ROUND, paint:{'line-color':COLORS.walk, 'line-width':wide(2, 3, 5), 'line-opacity':.6}},
+      ].concat(Capitals.layers(true), [
       {id:'draft', type:'line', source:'draft', filter:['==', ['geometry-type'], 'LineString'], layout:ROUND, paint:{'line-color':['get', 'color'], 'line-width':4, 'line-dasharray':[1, 1.6]}},
       {id:'draft-dots', type:'circle', source:'draft', filter:['==', ['geometry-type'], 'Point'], paint:{'circle-radius':7, 'circle-color':['get', 'color'], 'circle-stroke-color':'#fff', 'circle-stroke-width':2}},
       {id:'veil', type:'background', paint:{'background-color':NIGHT, 'background-opacity':0, 'background-opacity-transition':{duration:900}}},
@@ -85,7 +86,7 @@ var map = new maplibregl.Map({
       {id:'towns', type:'symbol', source:'towns', layout:{'text-field':['get', 'name'], 'text-font':['Noto Sans Bold'], 'text-size':['case', ['get', 'goal'], 16, 13],
         'symbol-sort-key':['get', 'rank'], 'text-variable-anchor':['top', 'bottom', 'left', 'right', 'top-left', 'top-right', 'bottom-left', 'bottom-right'], 'text-radial-offset':.9, 'text-justify':'auto', 'text-padding':4},
         paint:{'text-color':'#1d1d1f', 'text-halo-color':'#fff', 'text-halo-width':2}}
-    ])}
+    ]))}
 });
 window.map = map;
 map.addControl(new maplibregl.NavigationControl({showCompass:false}), 'bottom-right');
@@ -102,7 +103,11 @@ map.on('load', function(){
 });
 ['dragstart', 'zoomstart', 'rotatestart'].forEach(function(e){ map.on(e, function(ev){ if(ev.originalEvent){ handsFn(); } }); });
 map.on('click', function(ev){
-  if(tap){ return tap([+ev.lngLat.lng.toFixed(5), +ev.lngLat.lat.toFixed(5)]); }
+  if(tap){
+    var city = map.queryRenderedFeatures(ev.point, {layers:['capitals', 'capital-names']})[0];
+    if(city){ return tap(Capitals.list[city.properties.n].p); }
+    return tap([+ev.lngLat.lng.toFixed(5), +ev.lngLat.lat.toFixed(5)]);
+  }
   var hit = !voting && map.queryRenderedFeatures(ev.point, {layers:['media']})[0];
   if(hit){ return pickMedia(hit.properties.n); }
   pickVote(ev.point);
@@ -121,11 +126,17 @@ function pickVote(at){
 // The votes stand alone, like lights at night: the map goes dark, and routes, railway and markers step aside.
 function quiet(on){
   map.setPaintProperty('veil', 'background-opacity', on ? VEIL : 0);
-  map.setPaintProperty('towns', 'text-color', on ? '#fff' : '#1d1d1f');
-  map.setPaintProperty('towns', 'text-halo-color', on ? NIGHT : '#fff');
+  ink();
   map.setPaintProperty('past', 'line-opacity', on ? 0 : .65);
   ['rail-open', 'rail-ties'].forEach(function(id){ map.setPaintProperty(id, 'line-opacity', on ? 0 : 1); });
   ['media', 'town-dots'].forEach(function(id){ ['circle-opacity', 'circle-stroke-opacity'].forEach(function(k){ map.setPaintProperty(id, k, on ? 0 : 1); }); });
+}
+// Town names: white among the votes, purple on a white edge where the winter's vigils and protests were (Wil).
+var winter = [];
+function ink(){
+  function pick(purple, other){ return winter.length ? ['case', ['in', ['get', 'name'], ['literal', winter]], purple, other] : other; }
+  map.setPaintProperty('towns', 'text-color', voting ? pick(PROTEST, '#fff') : '#1d1d1f');
+  map.setPaintProperty('towns', 'text-halo-color', voting ? pick('#fff', NIGHT) : '#fff');
 }
 // The election's dots, only at its stop. They arrive in random order, like a count.
 function votes(dots, fn){
@@ -205,7 +216,14 @@ function draw(parts, tiny){
   });
   Object.keys(movers).forEach(function(id){ if(!keep[id]){ movers[id].remove(); delete movers[id]; } });
 }
-function protests(list){ put('protests', list.map(function(x){ return dot(x.p, {name:town(x.place), named:ANCHORS.indexOf(x.place) >= 0}); })); }
+function protests(list, names){
+  ['circle-opacity', 'circle-stroke-opacity'].forEach(function(k){ map.setPaintProperty('protests', k, names ? 0 : k === 'circle-opacity' ? .85 : 1); });
+  map.setPaintProperty('protest-names', 'text-color', names ? PROTEST : '#1d1d1f');
+  map.setLayoutProperty('protest-names', 'text-font', [names ? 'Noto Sans Bold' : 'Noto Sans Regular']);
+  winter = names ? list.map(function(x){ return town(x.place); }) : [];
+  ink();
+  put('protests', list.map(function(x){ return dot(x.p, {name:town(x.place), named:ANCHORS.indexOf(x.place) >= 0}); }));
+}
 function trains(list){
   var keep = {};
   (off.rail ? [] : list).forEach(function(x){
@@ -304,6 +322,7 @@ return {
   plan:function(yes){
     halt(); if(unlabel){ unlabel(); unlabel = null; }
     put('ideas', yes ? [].concat.apply([], Globe.ideas.map(function(i){ return i.lines.map(function(l){ return line(l); }); })) : []);
+    map.getSource('capitals').setData(Capitals.source(yes));
     map.setLayoutProperty('places', 'visibility', yes ? 'visible' : 'none');
     ['towns', 'town-dots'].forEach(function(id){ map.setLayoutProperty(id, 'visibility', yes || off.towns ? 'none' : 'visible'); });
     if(yes){ unlabel = Globe.labels(map, function(i){ halt(); fitLines(i.frame); }); }

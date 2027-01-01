@@ -282,6 +282,11 @@ def protests(places):
     return out
 
 
+def capitals():
+    """Countries scoring 8 or more for state-embedded actors, by their capitals."""
+    return [{'country': {'en': r['country'], 'sr': r['country_sr']}, 'capital': {'en': r['capital'], 'sr': r['capital_sr']}, 'p': [float(r['lon']), float(r['lat'])], 'score': float(r['score'])} for r in table('capitals')]
+
+
 def finale():
     """The closing scene: its words, when each walk is told, and the walks' lines."""
     f = json.loads((ROOT / 'data' / 'finale.json').read_text(encoding='utf-8'))
@@ -306,7 +311,7 @@ def main():
     for s in rail:
         w = works[s['id']]
         s.update(name=w['name'], start=w['start'], end=w['end'], line=[[round(x, 4), round(y, 4)] for x, y in simplify(s['line'])])
-    data = {'trains': trains(rail), 'steps': st, 'journeys': js, 'rail': rail, 'media': media({s['id'] for s in st}, places), 'places': places, 'election': election(), 'protests': protests(places), 'finale': finale(), 'dayH': DAY_H}
+    data = {'trains': trains(rail), 'steps': st, 'journeys': js, 'rail': rail, 'media': media({s['id'] for s in st}, places), 'places': places, 'election': election(), 'protests': protests(places), 'finale': finale(), 'capitals': capitals(), 'dayH': DAY_H}
     (ROOT / 'data.js').write_text('// Built by tools/build.py; edit data/ instead.\nwindow.DATA = ' + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ';\n')
     stamp()
     print(f'{len(st)} stops, {len(js)} journeys, {sum(j["km"] for j in js):,} km, {len(data["media"])} media, data.js {(ROOT / "data.js").stat().st_size // 1024} KB')

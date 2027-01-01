@@ -35,7 +35,7 @@ var box = document.getElementById('plan'), stops = [], on = false;
 var DRAFT = '#1d1d1f';       // the reader's own route is black; the movements they saw are red
 var hint = document.createElement('div');
 hint.id = 'hint'; hint.hidden = true;
-hint.innerHTML = '<b>' + L('Where will you move?') + '</b><span>' + L('Tap a region to zoom in, then tap where you start.') + '</span> <span class="more">' + L('In red: the movements from this story. Tap one to see its route.') + '</span>';
+hint.innerHTML = '<b>' + L('Where will you move?') + '</b><span>' + L('Tap a region to zoom in, then tap where you start.') + '</span> <span class="more">' + L('In red: the movements from this story. Tap one to see its route.') + '</span> <span class="cap">' + L('In green: capitals of countries scoring 8 or more out of 10 for state-embedded actors, Global Organized Crime Index 2025.') + '</span>';
 document.getElementById('map').appendChild(hint);
 function $(s){ return box.querySelector(s); }
 
@@ -46,6 +46,7 @@ box.innerHTML = '<h2>' + L('Map your movement') + '</h2>'
   + '<label for="p-goal">' + L('What change are you moving for?') + '</label><input id="p-goal" maxlength="160">'
   + '<p class="err" role="alert"></p><div class="acts"><button type="button" class="go" data-do="copy">' + L('Copy my plan') + '</button><button type="button" data-do="world">' + L('Turn the globe') + '</button><button type="button" data-do="clear">' + L('Clear') + '</button></div></form>'
   + '<div class="on" hidden><h3>' + L('Take it further in') + '</h3><div class="maps"></div><p class="note left"></p><p class="note">' + L('A maps service sees the places you send it. The GPX file works in Organic Maps, OsmAnd, Komoot and most GPS devices, without telling anyone.') + '</p></div>'
+  + Capitals.key()
   + '<p class="warn">' + L('Your plan stays on this page unless you send it somewhere. Before you share it, think about who could use it to find you.') + '</p>';
 
 // The turning globe. A tap on it zooms in; closer, taps add places.
@@ -95,7 +96,8 @@ function add(p){
   var best = '', far = CLOSE_KM;
   if(stops.length >= MAX_STOPS){ return say(L('That is the most towns one journey can have.')); }
   Object.keys(DATA.places).forEach(function(n){ var d = Trip.dist(p, DATA.places[n]); if(d < far){ far = d; best = n; } });
-  stops.push({name:best ? town(best) : '', p:best ? DATA.places[best] : p});
+  var capital = best ? null : Capitals.near(p, CLOSE_KM);
+  stops.push({name:best ? town(best) : capital ? capital.name : '', p:best ? DATA.places[best] : capital ? capital.p : p});
   say(); show();
 }
 function text(){
@@ -111,6 +113,7 @@ box.addEventListener('click', function(ev){
   var b = ev.target.closest('button');
   if(!b){ return; }
   if(b.dataset.drop !== undefined){ stops.splice(+b.dataset.drop, 1); return show(); }
+  if(b.dataset.capital !== undefined){ return view.land(Capitals.list[b.dataset.capital].p); }
   if(b.dataset.do === 'world'){ return world(); }
   if(b.dataset.do === 'clear'){ stops = []; $('form').reset(); say(); return show(); }
   if(stops.length < 2){ return say(L('Tap at least two places on the map.')); }

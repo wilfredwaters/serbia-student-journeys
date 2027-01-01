@@ -35,6 +35,15 @@ for others the line between them is dashed.
 1 January 2027) date a protest or blockade in, each at the first date usable there. Niš is at 15 December because the timeline
 says "by mid-December". The timelines do not name every town, so the map says the list is not full.
 
+The same 31 towns are named in purple on the election map. The timelines record vigils or silences in some and protests in others, so the
+text says "vigils and protests".
+
+**Capitals on the planner.** `data/capitals.csv`: the 61 countries scoring 8 or more for "State-embedded actors" in the sheet
+`2025_dataset` of GI-TOC's https://ocindex.net/assets/downloads/global_oc_index.xlsx (SHA-256 `0bdfe894…7b55f5`; the site names no
+license). Coordinates: Natural Earth 1:10m populated places. Exceptions: Ciudad de la Paz, capital of Equatorial Guinea by decree of
+2 January 2026, placed from the coordinates on Wikipedia. Where a country has more than one seat we use the executive's: Pretoria. Sanaa is
+Yemen's constitutional capital; its recognized government sits in Aden. Serbian names are ours.
+
 **Trains.** The three at stop 3 (the Belgrade–Novi Sad opening) are an illustration, not a timetable. `data/trains.csv` was entered once, by hand, from two public pages read on 1 January 2027. Departures: Srbijavoz's
 notice of the 2026/27 timetable (srbijavoz.rs/novi-red-voznje-srbijavoza-stupa-na-snagu/). Train numbers, times at Novi Sad or
 Petrovaradin, and arrivals: vozovi.rs, a third-party site, for Monday 4 January 2027. We did not query Srbijavoz's planner, whose

@@ -15,6 +15,7 @@ Open `index.html` through any web server, for example `python3 -m http.server`. 
 | `globe.js` | the turning globe with labels, for the closing question and the planner |
 | `finale.js`, `data/finale.json`, `data/walks.csv` | the closing scene: four earlier walks beside Serbia's, with its narration; country borders in `data/countries.json` (`tools/countries.py`) |
 | `plan.js` | the call to action: readers draw a movement of their own, then open it in a maps service or save it as GPX |
+| `capitals.js`, `data/capitals.csv` | capitals of countries scoring 8 or more for state-embedded actors (Global Organized Crime Index 2025), on the planner |
 | `data/protests.csv` | the first dated protest found for each town, 22 November 2024 to 26 January 2025 |
 | `data/election.csv`, `data/votes.json` | election results by list, and as one dot per 2,000 votes (built by `tools/votes.py`) |
 | `data/steps.csv` | the story's stops and texts; `shots` is what the camera shows: `share of the stop:journeys`, `all`, `goal`, `country` or railway sections, in order |

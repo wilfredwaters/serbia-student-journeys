@@ -120,6 +120,14 @@ class Data(unittest.TestCase):
         self.assertLess(step['shots'][-1][0], k / len(mine) * (1 - LEAD - HOLD) + LEAD)
         self.assertLessEqual({p['place'] for p in self.d['protests']}, set(self.d['places']))
 
+    def test_capitals_are_those_the_narration_counts(self):
+        caps, say = self.d['capitals'], json.loads((ROOT / 'data' / 'finale.json').read_text())['say']
+        self.assertEqual(len({c['country']['en'] for c in caps}), len(caps))
+        self.assertTrue(all(8 <= c['score'] <= 10 for c in caps))
+        self.assertIn('Serbia', [c['country']['en'] for c in caps])
+        self.assertIn(f'capitals of {len(caps)} countries', say['en'])
+        self.assertIn(f'gradove {len(caps)} zemlje', say['sr'])
+
     def test_line_reaches_novi_sad_when_the_first_stop_ends(self):
         built = {r['id']: r['end'] for r in self.d['rail']}
         self.assertEqual(built['bg-ns'], self.d['steps'][0]['end'])
