@@ -69,6 +69,15 @@ class Data(unittest.TestCase):
             if s['journeys'] and 'all' not in seen:
                 self.assertEqual(set(s['journeys']) - seen, set(), s['id'])
 
+    def test_converging_routes_are_shown_whole_as_they_arrive(self):
+        ARRIVAL = .84                                               # 1 - HOLD in trip.js, as a share of the stop
+        for s in self.d['steps']:
+            if len(s['journeys']) < 4:
+                continue
+            at, after = [(x[0], s['shots'][n + 1:]) for n, x in enumerate(s['shots']) if x[1] == ['all']][-1]
+            self.assertTrue(.5 < at <= ARRIVAL - .05, s['id'])
+            self.assertTrue(not after or after[0][0] >= ARRIVAL + .03, s['id'])
+
     def test_election_adds_up(self):
         lists = self.d['election']['lists']
         self.assertEqual(sum(x['seats'] for x in lists), 250)
