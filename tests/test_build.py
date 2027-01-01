@@ -86,6 +86,15 @@ class Data(unittest.TestCase):
                 drawn[d[2]] += d[3] == side
             self.assertEqual(sum(drawn), round(sum(p[key] for p in v['places']) / v['per']))
 
+    def test_map_is_zoomed_out_before_the_photo_from_cacak(self):
+        step = next(s for s in self.d['steps'] if s['id'] == 'blockades')
+        mine = [m for m in self.d['media'] if m['step'] == 'blockades']
+        k = next(n for n, m in enumerate(mine) if 'Čačak' in m['cap'])
+        LEAD, HOLD = .06, .16                                       # as in trip.js
+        self.assertEqual(step['shots'][-1][1], ['country'])
+        self.assertLess(step['shots'][-1][0], k / len(mine) * (1 - LEAD - HOLD) + LEAD)
+        self.assertLessEqual({p['place'] for p in self.d['protests']}, set(self.d['places']))
+
     def test_line_reaches_novi_sad_when_the_first_stop_ends(self):
         built = {r['id']: r['end'] for r in self.d['rail']}
         self.assertEqual(built['bg-ns'], self.d['steps'][0]['end'])

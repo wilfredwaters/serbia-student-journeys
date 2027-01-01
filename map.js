@@ -4,6 +4,7 @@
 //   view.stop(step, done)    a new stop: its towns, the earlier journeys in gray, the crosshair
 //   view.draw(parts)         [{j, p, line, moving}] the journeys of this stop, as far as they are
 //   view.rail(list)          [{line, state}] plan, built or open
+//   view.protests(list)      [{place, p}] towns with a protest so far, as dots
 //   view.trains(list)        [{id, p, soko, say}] the trains on the line, as round badges
 //   view.media(list, newest, pick)   a dot for each item seen; the newest as a picture
 //   view.frame(step)         camera on the stop        view.hands(fn)  the reader moved the map
@@ -30,7 +31,8 @@ var view = (function(){
 'use strict';
 var ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
 var ANCHORS = ['Beograd', 'Novi Sad', 'Subotica', 'Niš', 'Budapest'];        // always named
-var LAYERS = {journeys:['live-case', 'live'], past:['past'], rail:['rail-plan-case', 'rail-plan', 'rail-built-case', 'rail-built', 'rail-head', 'rail-open', 'rail-ties'], towns:['towns', 'town-dots'], media:['media'], votes:['veil', 'votes']};
+var LAYERS = {journeys:['live-case', 'live'], past:['past'], rail:['rail-plan-case', 'rail-plan', 'rail-built-case', 'rail-built', 'rail-head', 'rail-open', 'rail-ties'], towns:['towns', 'town-dots'], media:['media'], votes:['veil', 'votes'], protests:['protests', 'protest-names']};
+var PROTEST = '#7b2cbf';
 var WORKS = '#ffc800', WORKS_EDGE = '#1d1d1f';                               // the railway being built: yellow and black, like a barrier
 var VOTES = ['#ff4a5c', '#c3c8d0', '#7c8bff'], NIGHT = '#12141b', VEIL = .9, DOT_PX = 3.1, REACH = 7, COUNT_MS = 6000, COUNT_STEP_MS = 100;   // the chart colors, brighter for the dark map; DOT_PX at zoom 7, where tools/votes.py gives each dot 6.4 px
 var SERBIA = [[18.82, 42.23], [23.0, 46.19]], PULSE_MS = 900;
@@ -51,7 +53,7 @@ var map = new maplibregl.Map({
     sources:{
       openmaptiles:Object.assign({attribution:'OpenFreeMap © OpenMapTiles, data © OpenStreetMap contributors · Routes: OSRM, FOSSGIS'}, BASEMAP.sources.openmaptiles),
       sat:{type:'raster', tiles:[ESRI], tileSize:256, maxzoom:19, attribution:'Imagery: Esri, Maxar, Earthstar Geographics'},
-      votes:source(), beyond:source(), past:source(), live:source(), rail:source(), towns:source(), media:source(), draft:source()
+      votes:source(), protests:source(), beyond:source(), past:source(), live:source(), rail:source(), towns:source(), media:source(), draft:source()
     },
     layers:BASEMAP.layers.concat([
       {id:'sat', type:'raster', source:'sat', layout:{visibility:'none'}},
@@ -71,8 +73,11 @@ var map = new maplibregl.Map({
       {id:'veil', type:'background', paint:{'background-color':NIGHT, 'background-opacity':0, 'background-opacity-transition':{duration:900}}},
       // The dots keep their distances at every zoom: their size doubles with each step, like the map's.
       {id:'votes', type:'circle', source:'votes', paint:{'circle-color':['match', ['get', 'c'], 0, VOTES[0], 2, VOTES[2], VOTES[1]], 'circle-radius':['interpolate', ['exponential', 2], ['zoom'], 5, DOT_PX / 2.6, 7, DOT_PX, 12, DOT_PX * 32]}},
+      {id:'protests', type:'circle', source:'protests', paint:{'circle-radius':wide(7, 11, 14), 'circle-color':PROTEST, 'circle-opacity':.85, 'circle-stroke-color':'#fff', 'circle-stroke-width':2}},
       {id:'town-dots', type:'circle', source:'towns', paint:{'circle-radius':['case', ['get', 'goal'], 6, 3.5], 'circle-color':'#fff', 'circle-stroke-color':'#1d1d1f', 'circle-stroke-width':2}},
       {id:'media', type:'circle', source:'media', paint:{'circle-radius':6, 'circle-color':['case', ['==', ['get', 'type'], 'yt'], '#1d1d1f', '#ffc800'], 'circle-stroke-color':'#fff', 'circle-stroke-width':2}},
+      {id:'protest-names', type:'symbol', source:'protests', filter:['!', ['get', 'named']], layout:{'text-field':['get', 'name'], 'text-font':['Noto Sans Regular'], 'text-size':12,
+        'text-variable-anchor':['top', 'bottom', 'left', 'right'], 'text-radial-offset':.9, 'text-justify':'auto', 'text-padding':2}, paint:{'text-color':'#1d1d1f', 'text-halo-color':'#fff', 'text-halo-width':2}},
       {id:'towns', type:'symbol', source:'towns', layout:{'text-field':['get', 'name'], 'text-font':['Noto Sans Bold'], 'text-size':['case', ['get', 'goal'], 16, 13],
         'symbol-sort-key':['get', 'rank'], 'text-variable-anchor':['top', 'bottom', 'left', 'right', 'top-left', 'top-right', 'bottom-left', 'bottom-right'], 'text-radial-offset':.9, 'text-justify':'auto', 'text-padding':4},
         paint:{'text-color':'#1d1d1f', 'text-halo-color':'#fff', 'text-halo-width':2}}
@@ -182,6 +187,7 @@ function draw(parts){
   });
   Object.keys(movers).forEach(function(id){ if(!keep[id]){ movers[id].remove(); delete movers[id]; } });
 }
+function protests(list){ put('protests', list.map(function(x){ return dot(x.p, {name:town(x.place), named:ANCHORS.indexOf(x.place) >= 0}); })); }
 function trains(list){
   var keep = {};
   (off.rail ? [] : list).forEach(function(x){
@@ -259,7 +265,7 @@ function frame(step, shot){
 function show(layer, on){ off[layer] = !on; LAYERS[layer].forEach(function(id){ map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none'); }); }
 return {
   ready:function(fn){ if(ready){ fn(); } else { waiting.push(fn); } },
-  stop:stop, draw:draw, trains:trains, votes:votes, beyond:beyond, media:media, tie:tie, beside:function(fn){ beside = fn; }, frame:frame, show:show,
+  stop:stop, draw:draw, protests:protests, trains:trains, votes:votes, beyond:beyond, media:media, tie:tie, beside:function(fn){ beside = fn; }, frame:frame, show:show,
   rail:function(list){ put('rail', list.map(function(x){ return line(x.line, {state:x.state}); }).concat(list.filter(function(x){ return x.growing; }).map(function(x){ return dot(x.line[x.line.length - 1], {state:'head'}); }))); },
   mode:function(m, on){ off[m] = !on; },
   base:function(n){ map.setLayoutProperty('sat', 'visibility', n === 'sat' ? 'visible' : 'none'); },

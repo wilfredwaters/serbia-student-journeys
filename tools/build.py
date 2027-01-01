@@ -253,6 +253,14 @@ def stamp():
     page.write_text(re.sub(r'(?<=")([\w-]+\.(?:js|css))(?:\?v=\w+)?"', tag, html))
 
 
+def protests(places):
+    """The first protest found for each town, in date order."""
+    out = [{'date': date.fromisoformat(r['date']).isoformat(), 'place': r['place'], 'p': places[r['place']]} for r in table('protests')]
+    if [x['date'] for x in out] != sorted(x['date'] for x in out) or len({x['place'] for x in out}) != len(out):
+        raise ValueError('protests: out of date order, or a town twice')
+    return out
+
+
 def main():
     places = {r['name']: [round(float(r['lon']), 5), round(float(r['lat']), 5)] for r in table('places')}
     js = journeys(places)
@@ -263,7 +271,7 @@ def main():
     for s in rail:
         w = works[s['id']]
         s.update(name=w['name'], start=w['start'], end=w['end'], line=[[round(x, 4), round(y, 4)] for x, y in simplify(s['line'])])
-    data = {'trains': trains(rail), 'steps': st, 'journeys': js, 'rail': rail, 'media': media({s['id'] for s in st}, places), 'places': places, 'election': election(), 'dayH': DAY_H}
+    data = {'trains': trains(rail), 'steps': st, 'journeys': js, 'rail': rail, 'media': media({s['id'] for s in st}, places), 'places': places, 'election': election(), 'protests': protests(places), 'dayH': DAY_H}
     (ROOT / 'data.js').write_text('// Built by tools/build.py; edit data/ instead.\nwindow.DATA = ' + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ';\n')
     stamp()
     print(f'{len(st)} stops, {len(js)} journeys, {sum(j["km"] for j in js):,} km, {len(data["media"])} media, data.js {(ROOT / "data.js").stat().st_size // 1024} KB')

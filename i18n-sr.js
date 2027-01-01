@@ -16,7 +16,7 @@ window.SR = {
 "On the map: land doesn’t vote, people do":"Na mapi: ne glasa zemlja, glasaju ljudi", "Other lists":"Ostale liste", "{n} votes":"{n} glasova",
 "Each dot is {n} votes, placed where people live. Dots never overlap, so a city swells to its real share of the vote.":"Svaka tačka je {n} glasova, postavljena tamo gde ljudi žive. Tačke se ne preklapaju, pa grad naraste do svog stvarnog udela u glasovima.",
 "Inside each place, dots are sorted by list, not by neighborhood.":"Unutar svakog mesta tačke su poređane po listama, ne po naseljima.", "Not drawn: {n} votes cast abroad, in prisons and in Kosovo.":"Nije ucrtano: {n} glasova iz inostranstva, zatvora i sa Kosova.",
-"Point at or tap a dot for its municipality.":"Pokažite ili dodirnite tačku da vidite njenu opštinu.", "Election results, at their stop":"Rezultati izbora, na svojoj stanici",
+"Point at or tap a dot for its municipality.":"Pokažite ili dodirnite tačku da vidite njenu opštinu.", "Towns with protests, November 2024 to January 2025, at their stop":"Mesta sa protestima, od novembra 2024. do januara 2025, na svojoj stanici", "Towns with a protest by the date shown. Not a full list.":"Mesta u kojima je do prikazanog datuma održan protest. Spisak nije potpun.", "Election results, at their stop":"Rezultati izbora, na svojoj stanici",
 "Beyond the border":"Iza granice", "Freight only. Passenger trains postponed.":"Samo teretni vozovi. Putnički su odloženi.",
 // Page
 "On Foot to Change: Serbia's Student Journeys, 2024–2026":"Peške do promene: putevi studenata Srbije, 2024–2026.",

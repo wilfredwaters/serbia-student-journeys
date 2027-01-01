@@ -21,6 +21,10 @@ Belgrade–Novi Sad is drawn as complete on 3 September 2021, when stop 1 ends, 
 section opened on 19 March 2022.
 We found no open feed of live positions.
 
+**Protest towns.** `data/protests.csv`: 31 towns Wikipedia's two timelines (November–December 2024, January–July 2025; read
+1 January 2027) date a protest or blockade in, each at the first date usable there. Niš is at 15 December because the timeline
+says "by mid-December". The timelines do not name every town, so the map says the list is not full.
+
 **Trains.** The three at stop 3 (the Belgrade–Novi Sad opening) are an illustration, not a timetable. `data/trains.csv` was entered once, by hand, from two public pages read on 1 January 2027. Departures: Srbijavoz's
 notice of the 2026/27 timetable (srbijavoz.rs/novi-red-voznje-srbijavoza-stupa-na-snagu/). Train numbers, times at Novi Sad or
 Petrovaradin, and arrivals: vozovi.rs, a third-party site, for Monday 4 January 2027. We did not query Srbijavoz's planner, whose

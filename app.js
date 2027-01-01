@@ -107,6 +107,7 @@ function story(){
   var s = STEPS[stepNow];
   $('#story').innerHTML = '<div class="when">' + L('Stop {n} of {all}', {n:stepNow + 1, all:STEPS.length}) + ' · ' + span(s.t0, s.t1) + '</div><h2>' + esc(s.title) + '</h2><p class="say">' + esc(s.text) + '</p>'
     + (s.id === Trains.STOP ? '<div id="trains"></div>' : '') + (s.id === Votes.STOP ? '<div id="votes"></div>' : '')
+    + (s.id === PROTEST_STOP ? '<p class="note key"><i class="k-protest"></i>' + L('Towns with a protest by the date shown. Not a full list.') + '</p>' : '')
     + s.js.map(function(j){ return row(j, j.id === openJ ? 'on' : '') + (j.id === openJ ? detail(j) : ''); }).join('') + sources(s.src);
   Trains.stop(s.id, playing);
   Votes.stop(s.id);
@@ -151,7 +152,15 @@ $('#base').onchange = function(ev){ view.base(ev.target.value); };
 $('#shape').onchange = function(ev){ view.shape(ev.target.value); };
 
 // --- The moment on the map -----------------------------------------------------
+var PROTEST_STOP = 'blockades', protestsNow = 0;
 function earlier(i){ return STEPS.slice(0, i).reduce(function(a, s){ return a.concat(s.js); }, []); }
+// Towns with a protest so far, at the stop where the blockades spread.
+function protests(a){
+  var list = STEPS[a.i].id === PROTEST_STOP ? DATA.protests.filter(function(x){ return dayOf(x.date) <= a.date; }) : [];
+  if(list.length === protestsNow){ return; }
+  protestsNow = list.length;
+  view.protests(list);
+}
 function rail(a){
   var key = Math.floor(a.date / Trip.DAY_MS), s = STEPS[a.i];
   if(key === railDay){ return; }
@@ -182,6 +191,7 @@ function draw(force){
   view.draw(parts);
   if(changed || cut){ view.beyond(s.id === Trains.STOP && shot.rail && shot.rail.some(function(r){ return r.id === BEYOND; })); }
   rail(a);
+  protests(a);
   Trains.opening(s.id, t - s.from);
   feed();
   var done = earlier(a.i), km = done.reduce(function(x, j){ return x + j.km; }, 0) + parts.reduce(function(x, p){ return x + p.km; }, 0), n = done.length + parts.filter(function(p){ return p.km > 0; }).length;
