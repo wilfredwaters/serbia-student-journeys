@@ -17,9 +17,11 @@ not GPS tracks. Distances can differ from reported ones: Strasbourg 1,477 km her
 
 **Railway.** Geometry from OpenStreetMap; dates from Wikipedia, and for the Hungarian section Railway PRO and N1
 (December 2026). The line grows evenly between start and end of work: that is a drawing, not a record of progress.
+Belgrade–Novi Sad is drawn as complete on 3 September 2021, when stop 1 ends, so it arrives with the narration (Wil); the
+section opened on 19 March 2022.
 We found no open feed of live positions.
 
-**Trains.** `data/trains.csv` was entered once, by hand, from two public pages read on 1 January 2027. Departures: Srbijavoz's
+**Trains.** The three at stop 3 (the Belgrade–Novi Sad opening) are an illustration, not a timetable. `data/trains.csv` was entered once, by hand, from two public pages read on 1 January 2027. Departures: Srbijavoz's
 notice of the 2026/27 timetable (srbijavoz.rs/novi-red-voznje-srbijavoza-stupa-na-snagu/). Train numbers, times at Novi Sad or
 Petrovaradin, and arrivals: vozovi.rs, a third-party site, for Monday 4 January 2027. We did not query Srbijavoz's planner, whose
 terms bar automated collection. Only trains in both are shown (65). Left out: 8:25 from Belgrade and 6:25 and 19:10 from Subotica

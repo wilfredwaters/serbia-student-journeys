@@ -53,8 +53,7 @@ def clip_versions(stop):
 def shots(cell, known):
     """What the camera shows during a stop: '0:all;0.3:journey+journey;0.84:goal' as [[share of the stop, [ids]], ...].
 
-    'all' is every journey of the stop, 'goal' its place, 'country' Serbia, a railway section its line; 'finish' as the share is
-    the moment that section is complete.
+    'all' is every journey of the stop, 'goal' its place, 'country' Serbia, a railway section its line.
     """
     out, before = [], -1
     for part in filter(None, cell.split(';')):
@@ -62,11 +61,10 @@ def shots(cell, known):
         ids = what.split('+')
         if set(ids) - set(known) - {'all', 'goal', 'country'}:
             raise ValueError(f'shots: unknown name in {part}')
-        if at != 'finish':
-            at = float(at)
-            if not before < at < 1:
-                raise ValueError(f'shots: out of order at {part}')
-            before = at
+        at = float(at)
+        if not before < at < 1:
+            raise ValueError(f'shots: out of order at {part}')
+        before = at
         out.append([at, ids])
     if out and out[0][0] != 0:
         raise ValueError(f'shots: the first must start at 0: {cell}')

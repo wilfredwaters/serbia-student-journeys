@@ -23,11 +23,11 @@ function ends(j){ return town(j.stops[0].n) + ' → ' + town(j.stops[j.stops.len
 // --- Media: each item appears at its date, kept inside its stop ------------------
 MEDIA.forEach(function(m, n){ m.n = n; m.day = m.date.length === 10 ? dayOf(m.date) : 0; });
 STEPS.forEach(function(s){
-  var mine = MEDIA.filter(function(m){ return m.step === s.id; }), gap = Math.min(SHOW_S, (s.dur - s.finish) * 0.85 / Math.max(1, mine.length));
+  var mine = MEDIA.filter(function(m){ return m.step === s.id; }), gap = Math.min(SHOW_S, s.dur * 0.85 / Math.max(1, mine.length));
   mine.forEach(function(m, k){
     var due = s.js.length ? ((m.day - s.t0) / Trip.DAY_MS + 0.7) * DATA.dayH / s.hours : k / mine.length;   // 0.7: mid-afternoon
     var at = Math.max(0, Math.min(1, due)) * (1 - Trip.LEAD - Trip.HOLD) + Trip.LEAD;
-    m.at = Math.max(s.from + s.finish + at * (s.dur - s.finish), k ? mine[k - 1].at + gap : 0);
+    m.at = Math.max(s.from + at * s.dur, k ? mine[k - 1].at + gap : 0);
   });
   // Late ones move back, so the last still has its time.
   for(var k = mine.length - 1, end = s.from + s.dur; k >= 0; k--){ mine[k].at = Math.min(mine[k].at, end - gap * (mine.length - k)); }
@@ -182,6 +182,7 @@ function draw(force){
   view.draw(parts);
   if(changed || cut){ view.beyond(s.id === Trains.STOP && shot.rail && shot.rail.some(function(r){ return r.id === BEYOND; })); }
   rail(a);
+  Trains.opening(s.id, t - s.from);
   feed();
   var done = earlier(a.i), km = done.reduce(function(x, j){ return x + j.km; }, 0) + parts.reduce(function(x, p){ return x + p.km; }, 0), n = done.length + parts.filter(function(p){ return p.km > 0; }).length;
   var last = s.id === Trains.STOP;                   // there the date box shows the trains' clock
@@ -255,12 +256,12 @@ function tick(now){
   requestAnimationFrame(tick);
 }
 // --- Narration: each stop's text, read aloud --------------------------------------------
-// The clip runs beside the clock: second n of the clip is second voiceAt + n of the stop.
+// The clip runs beside the clock: second n of the clip is second VOICE_LEAD_S + n of the stop.
 var clip = new Audio(), clipOf = '', narrOn = true, heardAt = 0, heardTo = 0, wait = null;
 clip.preload = 'auto';
 try { narrOn = localStorage.getItem('ssj-narr') !== 'off'; } catch(e){}
 function voice(){
-  var s = STEPS[Math.max(0, Trip.at(t).i)], at = t - s.from - s.voiceAt;
+  var s = STEPS[Math.max(0, Trip.at(t).i)], at = t - s.from - Trip.VOICE_LEAD_S;
   clearTimeout(wait);
   if(!playing || !narrOn || !s.said || at >= s.said - 0.3){ clip.pause(); return; }
   if(clipOf !== s.id){ clip.src = 'audio/' + LANG + '/' + s.id + '.mp3?v=' + s.clip[LANG]; clipOf = s.id; }

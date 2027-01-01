@@ -86,6 +86,10 @@ class Data(unittest.TestCase):
                 drawn[d[2]] += d[3] == side
             self.assertEqual(sum(drawn), round(sum(p[key] for p in v['places']) / v['per']))
 
+    def test_line_reaches_novi_sad_when_the_first_stop_ends(self):
+        built = {r['id']: r['end'] for r in self.d['rail']}
+        self.assertEqual(built['bg-ns'], self.d['steps'][0]['end'])
+
     def test_every_stop_has_both_voices(self):
         for s in self.d['steps']:
             for lang in ('en', 'sr'):

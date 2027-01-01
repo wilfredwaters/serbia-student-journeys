@@ -3,12 +3,14 @@
 //   data/trains.csv --> [minute, km] of each train --> a badge on the line
 //
 //   Trains.stop(id, play)  a stop is on show; the trains run only at Trains.STOP
+//   Trains.opening(id, s)  trains run up and down the first section at the stop where it opens, s seconds into it
 //   Trains.now()           go to the present time in Serbia, if a train is running
 //
 // "Now" follows the clock in Belgrade. "Whole day" runs the timetable fast, again and again.
 var Trains = (function(){
 'use strict';
 var STOP = 'now', DAY = 1440, FIRST = 240, DAY_S = 75, FAST_MS = 50, SLOW_MS = 1000;      // FIRST: the fast day starts at 04:00
+var OPENING = 'open1', FIRST_SECTION = 'bg-ns', SHUTTLES = 3, RIDE_S = 9;      // an illustration: how many trains, and seconds from end to end
 var T = DATA.trains, line = {line:T.line, at:[0], km:0};
 T.line.forEach(function(p, n){ if(n){ line.at.push(line.at[n - 1] + Trip.dist(T.line[n - 1], p)); } });
 line.km = line.at[line.at.length - 1];
@@ -56,8 +58,25 @@ function set(to){
 function best(){ var m = minuteNow(); return T.list.some(function(x){ return km(x, m) !== null; }) ? 'now' : 'day'; }
 bar.addEventListener('click', function(ev){ var b = ev.target.closest('button'); if(b){ set(b.dataset.tr); } });
 
+var section = DATA.rail.filter(function(r){ return r.id === FIRST_SECTION; })[0], shuttling = false;
+// Evenly spaced trains, there and back. No 2022 timetable is at hand, so the badge says it is an illustration.
+function opening(id, s){
+  if(id !== OPENING){
+    if(shuttling && !on){ view.trains([]); }
+    shuttling = false;
+    return;
+  }
+  shuttling = true;
+  var out = [];
+  for(var n = 0; n < SHUTTLES; n++){
+    var lap = (s / RIDE_S + 2 * n / SHUTTLES) % 2;
+    out.push({id:n + 1, soko:true, say:L('Illustration, not a timetable'), p:Trip.part(section, lap > 1 ? 2 - lap : lap).slice(-1)[0]});
+  }
+  view.trains(out);
+}
+
 return {
-  STOP:STOP,
+  STOP:STOP, opening:opening,
   now:function(){ if(on){ set(best()); } },
   stop:function(id, play){
     var was = on;
