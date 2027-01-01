@@ -69,6 +69,21 @@ class Data(unittest.TestCase):
             if s['journeys'] and 'all' not in seen:
                 self.assertEqual(set(s['journeys']) - seen, set(), s['id'])
 
+    def test_election_adds_up(self):
+        lists = self.d['election']['lists']
+        self.assertEqual(sum(x['seats'] for x in lists), 250)
+        self.assertEqual(sum(x['votes'] for x in lists), 4441636 - 56571)   # RIK: ballots cast, less invalid ones
+        self.assertEqual(round(lists[0]['votes'] / 4385065 * 100, 2), 53.69)
+
+    def test_every_municipality_is_drawn_with_its_result(self):
+        shapes = json.loads((ROOT / 'data' / 'votes.geojson').read_text())['features']
+        rows = {r['municipality']: r for r in build.table('votes')}
+        self.assertEqual({f['properties']['n'] for f in shapes}, set(rows))
+        for f in shapes:
+            p = f['properties']
+            first = {'students': p['s'], 'united': p['u']}.get(p['w'], p['f'])
+            self.assertEqual(first, max(p['s'], p['u'], p['f']), p['n'])
+
     def test_every_stop_has_both_voices(self):
         for s in self.d['steps']:
             for lang in ('en', 'sr'):

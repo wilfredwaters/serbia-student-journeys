@@ -36,3 +36,12 @@ Jagodina (March 2025), Sombor–Subotica and the Novi Sad cyclists to Loznica (M
 The students' own Instagram posts were not read directly.
 
 Icons: Material Icons, Apache 2.0. Map: MapLibre GL JS; OpenFreeMap © OpenMapTiles; imagery Esri, Maxar, Earthstar Geographics.
+
+## Election results (stop 18)
+
+- Votes, seats, turnout by list: RIK final report, 5 November 2026, from the English Wikipedia article's results table
+  (read 2027-01-01). Checks: votes add up to 4,385,065 (4,441,636 ballots less 56,571 invalid); seats add up to 250.
+- By municipality: the same article's table, citing RIK. Shares of all ballots cast. 167 drawn: Student List first in 90,
+  United Serbia in 73, minority lists in 4. Results listed for places in Kosovo are not drawn.
+- Boundaries: geoBoundaries SRB ADM2 (OpenStreetMap, ODbL); city municipalities of Belgrade, Niš, Požarevac and Užice
+  from OpenStreetMap by Overpass (ODbL). `tools/votes.py` joins them.

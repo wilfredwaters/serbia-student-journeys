@@ -10,6 +10,12 @@ window.SR = {
 "To send it, press Copy, then paste it in a direct message to us on X.":"Da biste poslali, pritisnite Kopiraj, pa nalepite u direktnu poruku na mreži X.", "Message {who} on X":"Pišite na X: {who}",
 "We will see the account you write from. Use one that is safe for you, and send a direct message, not a public post.":"Videćemo nalog sa kog pišete. Koristite nalog koji je za vas bezbedan i pošaljite direktnu poruku, ne javnu objavu.",
 "Copied. Now paste it in a direct message to {who} on X.":"Kopirano. Sada nalepite u direktnu poruku za {who} na mreži X.",
+// The election stop, and the line past the border
+"Seats: {n} of {all}":"Mandati: {n} od {all}", "Minority lists":"Manjinske liste", "{n} seats make a majority.":"Za većinu je potrebno {n} mandata.", "Votes":"Glasovi", "{n} other lists":"Ostale liste ({n})",
+"Shares of {n} valid votes. Turnout: {share} of {all} registered voters.":"Udeli u {n} važećih glasova. Izlaznost: {share} od {all} upisanih birača.",
+"On the map: who came first":"Na mapi: ko je prvi", "A minority list":"Manjinska lista", "Darker means a bigger lead: under 10 points, 10 to 25, over 25.":"Tamnije znači veću prednost: ispod 10 poena, 10 do 25, preko 25.",
+"Point at or tap a municipality for its result.":"Pokažite ili dodirnite opštinu da vidite njen rezultat.", "Election results, at their stop":"Rezultati izbora, na svojoj stanici",
+"Beyond the border":"Iza granice", "Freight only. Passenger trains postponed.":"Samo teretni vozovi. Putnički su odloženi.",
 // Page
 "On Foot to Change: Serbia's Student Journeys, 2024–2026":"Peške do promene: putevi studenata Srbije, 2024–2026.",
 "Follow the story":"Prati priču", "Drag or tap to resize the map":"Prevucite ili dodirnite da promenite veličinu mape", "Photos and videos, newest first":"Fotografije i snimci, najnoviji prvi",

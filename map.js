@@ -30,8 +30,10 @@ var view = (function(){
 'use strict';
 var ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
 var ANCHORS = ['Beograd', 'Novi Sad', 'Subotica', 'Niš', 'Budapest'];        // always named
-var LAYERS = {journeys:['live-case', 'live'], past:['past'], rail:['rail-plan-case', 'rail-plan', 'rail-built-case', 'rail-built', 'rail-head', 'rail-open', 'rail-ties'], towns:['towns', 'town-dots'], media:['media']};
+var LAYERS = {journeys:['live-case', 'live'], past:['past'], rail:['rail-plan-case', 'rail-plan', 'rail-built-case', 'rail-built', 'rail-head', 'rail-open', 'rail-ties'], towns:['towns', 'town-dots'], media:['media'], votes:['votes', 'votes-edge', 'votes-on']};
 var WORKS = '#ffc800', WORKS_EDGE = '#1d1d1f';                               // the railway being built: yellow and black, like a barrier
+var VOTES = {students:['#eda3ac', '#d7263d', '#8f1023'], united:['#b4b7ea', '#4a52c4', '#2b3188'], other:'#f2a600'}, LEADS = [10, 25];   // also in style.css
+var SERBIA = [[18.82, 42.23], [23.0, 46.19]], PULSE_MS = 900;
 var PLACE_ZOOM = 10.5, ARRIVE_ZOOM = 11.5, FADED = 0.35, STATION_ZOOM = 15, MAX_ZOOM = 10.5, GLIDE_MS = 1800;
 var calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 var ROUND = {'line-cap':'round', 'line-join':'round'};
@@ -39,7 +41,9 @@ function set(features){ return {type:'FeatureCollection', features:features}; }
 function line(c, p){ return {type:'Feature', properties:p || {}, geometry:{type:'LineString', coordinates:c}}; }
 function dot(c, p){ return {type:'Feature', properties:p || {}, geometry:{type:'Point', coordinates:c}}; }
 function source(){ return {type:'geojson', data:set([])}; }
+var votesFile = null, showVote = function(){};
 var byMode = ['match', ['get', 'mode'], 'walk', COLORS.walk, 'bike', COLORS.bike, COLORS.run];
+function byLead(c){ return ['step', ['get', 'd'], c[0], LEADS[0], c[1], LEADS[1], c[2]]; }
 function wide(a, b, c){ return ['interpolate', ['linear'], ['zoom'], 4, a, 8, b, 13, c]; }
 
 var map = new maplibregl.Map({
@@ -48,10 +52,14 @@ var map = new maplibregl.Map({
     sources:{
       openmaptiles:Object.assign({attribution:'OpenFreeMap © OpenMapTiles, data © OpenStreetMap contributors · Routes: OSRM, FOSSGIS'}, BASEMAP.sources.openmaptiles),
       sat:{type:'raster', tiles:[ESRI], tileSize:256, maxzoom:19, attribution:'Imagery: Esri, Maxar, Earthstar Geographics'},
-      past:source(), live:source(), rail:source(), towns:source(), media:source(), draft:source()
+      votes:source(), beyond:source(), past:source(), live:source(), rail:source(), towns:source(), media:source(), draft:source()
     },
     layers:BASEMAP.layers.concat([
       {id:'sat', type:'raster', source:'sat', layout:{visibility:'none'}},
+      {id:'votes', type:'fill', source:'votes', paint:{'fill-opacity':.82, 'fill-color':['match', ['get', 'w'], 'students', byLead(VOTES.students), 'united', byLead(VOTES.united), VOTES.other]}},
+      {id:'votes-edge', type:'line', source:'votes', paint:{'line-color':'#fff', 'line-width':wide(.4, 1, 2)}},
+      {id:'votes-on', type:'line', source:'votes', filter:['==', ['get', 'n'], ''], paint:{'line-color':'#1d1d1f', 'line-width':3}},
+      {id:'beyond', type:'line', source:'beyond', layout:ROUND, paint:{'line-color':'#ffc800', 'line-width':wide(18, 26, 34), 'line-blur':6, 'line-opacity':.25, 'line-opacity-transition':{duration:PULSE_MS}}},
       {id:'past', type:'line', source:'past', layout:ROUND, paint:{'line-color':'#7d828a', 'line-width':wide(1, 1.8, 3), 'line-opacity':.65}},
       {id:'rail-plan-case', type:'line', source:'rail', filter:['==', ['get', 'state'], 'plan'], layout:ROUND, paint:{'line-color':'#fff', 'line-width':7, 'line-opacity':.85}},
       {id:'rail-plan', type:'line', source:'rail', filter:['==', ['get', 'state'], 'plan'], paint:{'line-color':WORKS_EDGE, 'line-width':3, 'line-dasharray':[2, 1.6]}},
@@ -85,10 +93,38 @@ map.on('load', function(){
 map.on('click', function(ev){
   if(tap){ return tap([+ev.lngLat.lng.toFixed(5), +ev.lngLat.lat.toFixed(5)]); }
   var hit = map.queryRenderedFeatures(ev.point, {layers:['media']})[0];
-  if(hit){ pickMedia(hit.properties.n); }
+  if(hit){ return pickMedia(hit.properties.n); }
+  pickVote(ev.point);
 });
 map.on('mousemove', function(ev){ map.getCanvas().style.cursor = tap ? 'crosshair' : ready && map.queryRenderedFeatures(ev.point, {layers:['media']}).length ? 'pointer' : ''; });
 
+map.on('mousemove', 'votes', function(ev){ pickVote(ev.point); });
+function pickVote(at){
+  var f = votesFile && map.queryRenderedFeatures(at, {layers:['votes']})[0];
+  if(!f){ return; }
+  map.setFilter('votes-on', ['==', ['get', 'n'], f.properties.n]);
+  showVote(f.properties);
+}
+// The election's fill, only at its stop; the walked routes step aside for it.
+function votes(file, fn){
+  showVote = fn;
+  if(file === votesFile){ return; }
+  votesFile = file;
+  map.getSource('votes').setData(file || set([]));
+  map.setPaintProperty('past', 'line-opacity', file ? 0 : .65);
+}
+// The line past the border: a slow glow and a label.
+var glow = null, tag = null;
+function beyond(on){
+  clearInterval(glow); glow = null;
+  if(tag){ tag.remove(); tag = null; }
+  var hu = DATA.rail.filter(function(r){ return r.id === 'hu'; })[0], bright = false;
+  put('beyond', on ? [line(hu.line)] : []);
+  if(!on){ return; }
+  tag = marker('beyond', '<b>' + L('Beyond the border') + '</b>' + L('Freight only. Passenger trains postponed.'), Trip.part(hu, .5).slice(-1)[0], 'left');
+  if(calm){ return map.setPaintProperty('beyond', 'line-opacity', .6); }
+  glow = setInterval(function(){ bright = !bright; map.setPaintProperty('beyond', 'line-opacity', bright ? .8 : .2); }, PULSE_MS);
+}
 function put(id, features){ map.getSource(id).setData(set(features)); }
 function marker(cls, html, p, anchor){
   var el = document.createElement('div');
@@ -191,17 +227,18 @@ function tie(){
 map.on('move', tie);
 map.on('resize', tie);
 function frame(step, shot){
-  var pts = (shot.journeys || (shot.goal ? [] : step.js)).concat(shot.rail || []).reduce(function(a, j){ return a.concat(j.line); }, []), box = map.getContainer(), small = box.clientWidth < 700;
+  var pts = (shot.journeys || (shot.goal || shot.country ? [] : step.js)).concat(shot.rail || []).reduce(function(a, j){ return a.concat(j.line); }, []), box = map.getContainer(), small = box.clientWidth < 700;
+  if(shot.country){ pts = SERBIA; }
   if(!pts.length && !shot.goal && step.kind === 'rail' && step.id !== 'reopen'){ pts = DATA.rail.reduce(function(a, s){ return step.rail[s.id] && (step.id !== 'open2' || s.id !== 'hu') && (step.id !== 'now' || s.id === 'bg-ns' || s.id === 'ns-su') ? a.concat(s.line) : a; }, []); }
   if(!pts.length){ return map.flyTo({center:step.p, zoom:step.place === 'Novi Sad station' ? STATION_ZOOM : shot.goal ? ARRIVE_ZOOM : PLACE_ZOOM, duration:calm ? 0 : GLIDE_MS, essential:true}); }
   var b = pts.reduce(function(b, p){ return b.extend(p); }, new maplibregl.LngLatBounds(pts[0], pts[0]));
-  var h = box.clientHeight, w = box.clientWidth;
-  map.fitBounds(b, {padding:{top:Math.min(document.getElementById('hud').offsetHeight + 30, h * .36), bottom:Math.min(50, h * .12), left:Math.min(small ? 24 : 70, w * .1), right:Math.min(small ? 50 : 130, w * .16)}, maxZoom:MAX_ZOOM, duration:calm ? 0 : GLIDE_MS, essential:true});
+  var h = box.clientHeight, w = box.clientWidth, hud = box.querySelector('#hud');   // only when it floats on the map
+  map.fitBounds(b, {padding:{top:hud ? Math.min(hud.offsetHeight + 30, h * .36) : Math.min(50, h * .12), bottom:Math.min(50, h * .12), left:Math.min(small ? 24 : 70, w * .1), right:Math.min(small ? 50 : 130, w * .16)}, maxZoom:MAX_ZOOM, duration:calm ? 0 : GLIDE_MS, essential:true});
 }
 function show(layer, on){ off[layer] = !on; LAYERS[layer].forEach(function(id){ map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none'); }); }
 return {
   ready:function(fn){ if(ready){ fn(); } else { waiting.push(fn); } },
-  stop:stop, draw:draw, trains:trains, media:media, tie:tie, beside:function(fn){ beside = fn; }, frame:frame, show:show,
+  stop:stop, draw:draw, trains:trains, votes:votes, beyond:beyond, media:media, tie:tie, beside:function(fn){ beside = fn; }, frame:frame, show:show,
   rail:function(list){ put('rail', list.map(function(x){ return line(x.line, {state:x.state}); }).concat(list.filter(function(x){ return x.growing; }).map(function(x){ return dot(x.line[x.line.length - 1], {state:'head'}); }))); },
   mode:function(m, on){ off[m] = !on; },
   base:function(n){ map.setLayoutProperty('sat', 'visibility', n === 'sat' ? 'visible' : 'none'); },

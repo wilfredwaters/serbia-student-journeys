@@ -3,7 +3,7 @@
 'use strict';
 var $ = function(s){ return document.querySelector(s); };
 var STEPS = DATA.steps, JS = DATA.journeys, MEDIA = DATA.media;
-var LIVE_VIDEOS = 2, SHOW_S = 2.6, STALL_S = 6, TICK_MS = 50, BUILT = 0.999, REFIT_MS = 250, KIND = {rail:'#0a7d4b', event:'#1d1d1f', walk:COLORS.walk, bike:COLORS.bike, run:COLORS.run};
+var LIVE_VIDEOS = 2, SHOW_S = 2.6, STALL_S = 6, TICK_MS = 50, BUILT = 0.999, BEYOND = 'hu', REFIT_MS = 250, KIND = {rail:'#0a7d4b', event:'#1d1d1f', walk:COLORS.walk, bike:COLORS.bike, run:COLORS.run};
 var t = 0, playing = false, last = 0, stepNow = -1, following = true, drawnAt = 0, railDay = null, shownMedia = -1, shotNow = '', openJ = null;
 
 translatePage();
@@ -106,9 +106,10 @@ function detail(j){
 function story(){
   var s = STEPS[stepNow];
   $('#story').innerHTML = '<div class="when">' + L('Stop {n} of {all}', {n:stepNow + 1, all:STEPS.length}) + ' · ' + span(s.t0, s.t1) + '</div><h2>' + esc(s.title) + '</h2><p class="say">' + esc(s.text) + '</p>'
-    + (s.id === Trains.STOP ? '<div id="trains"></div>' : '')
+    + (s.id === Trains.STOP ? '<div id="trains"></div>' : '') + (s.id === Votes.STOP ? '<div id="votes"></div>' : '')
     + s.js.map(function(j){ return row(j, j.id === openJ ? 'on' : '') + (j.id === openJ ? detail(j) : ''); }).join('') + sources(s.src);
   Trains.stop(s.id, playing);
+  Votes.stop(s.id);
 }
 function rows(){
   $('#rows').innerHTML = STEPS.filter(function(s){ return s.js.length; }).map(function(s){
@@ -179,6 +180,7 @@ function draw(force){
     return {j:j, km:k, p:sp.p, line:sp.line, moving:k > 0 && k < j.km};
   });
   view.draw(parts);
+  if(changed || cut){ view.beyond(s.id === Trains.STOP && shot.rail && shot.rail.some(function(r){ return r.id === BEYOND; })); }
   rail(a);
   feed();
   var done = earlier(a.i), km = done.reduce(function(x, j){ return x + j.km; }, 0) + parts.reduce(function(x, p){ return x + p.km; }, 0), n = done.length + parts.filter(function(p){ return p.km > 0; }).length;
@@ -333,8 +335,15 @@ dock.panel({id:'panel', side:'right', width:390, bottom:'0px'});
 dock.strip({id:'strip', prop:'--strip', min:96, max:0.5, play:$('#play'), slim:88});
 // A panel that opens, shuts or is dragged changes the map's shape: fit the scene again once it rests.
 var refit = null;
+// The date and distances head the right panel. They float on the map where that panel is hidden or below it (phones).
+var roomy = matchMedia('(min-width:701px) and (min-height:501px)');
+function seat(){
+  var home = roomy.matches && !document.body.classList.contains('no-right') ? $('#head') : $('#map'), hud = $('#hud');
+  if(hud.parentNode !== home){ home.prepend(hud); }
+}
+seat();
 window.addEventListener('resize', function(){
-  view.size(); chart();
+  seat(); view.size(); chart();
   clearTimeout(refit);
   refit = setTimeout(function(){ if(following && stepNow >= 0){ view.frame(STEPS[stepNow], Trip.shot(Trip.at(t))); } }, REFIT_MS);
 });

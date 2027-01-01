@@ -18,6 +18,7 @@ SIMPLE_M = 40                                      # route points closer than th
 MODES = tuple(PACE_KM)
 KINDS = ('rail', 'event', 'walk', 'bike', 'run')
 MEDIA = ('yt', 'photo')
+ELECTORATE, TURNOUT = 6451292, 68.89
 TRAINS = ('Soko', 'IR', 'REx', 'Re')
 STATIONS = {'Beograd Centar': (20.45361, 44.79355), 'Petrovaradin': (19.88548, 45.23958), 'TPS Novi Sad': (19.80485, 45.27434), 'Subotica': (19.67130, 46.10130)}   # OpenStreetMap
 
@@ -52,14 +53,14 @@ def clip_versions(stop):
 def shots(cell, known):
     """What the camera shows during a stop: '0:all;0.3:journey+journey;0.84:goal' as [[share of the stop, [ids]], ...].
 
-    'all' is every journey of the stop, 'goal' its place, a railway section its line; 'finish' as the share is
+    'all' is every journey of the stop, 'goal' its place, 'country' Serbia, a railway section its line; 'finish' as the share is
     the moment that section is complete.
     """
     out, before = [], -1
     for part in filter(None, cell.split(';')):
         at, _, what = part.partition(':')
         ids = what.split('+')
-        if set(ids) - set(known) - {'all', 'goal'}:
+        if set(ids) - set(known) - {'all', 'goal', 'country'}:
             raise ValueError(f'shots: unknown name in {part}')
         if at != 'finish':
             at = float(at)
@@ -239,6 +240,12 @@ def trains(rail):
     return {'line': line, 'list': out}
 
 
+def election():
+    """The lists with their votes and seats, and the turnout (RIK's final report, 5 November 2026)."""
+    lists = [{'id': r['id'], 'name': r['name'], 'sr': r['sr'], 'votes': int(r['votes']), 'seats': int(r['seats'])} for r in table('election')]
+    return {'lists': lists, 'electorate': ELECTORATE, 'turnout': TURNOUT, 'version': hashlib.md5((ROOT / 'data' / 'votes.geojson').read_bytes()).hexdigest()[:8]}
+
+
 def stamp():
     """Put each local file's hash in index.html, so browsers never mix versions."""
     page = ROOT / 'index.html'
@@ -258,7 +265,7 @@ def main():
     for s in rail:
         w = works[s['id']]
         s.update(name=w['name'], start=w['start'], end=w['end'], line=[[round(x, 4), round(y, 4)] for x, y in simplify(s['line'])])
-    data = {'trains': trains(rail), 'steps': st, 'journeys': js, 'rail': rail, 'media': media({s['id'] for s in st}, places), 'places': places, 'dayH': DAY_H}
+    data = {'trains': trains(rail), 'steps': st, 'journeys': js, 'rail': rail, 'media': media({s['id'] for s in st}, places), 'places': places, 'election': election(), 'dayH': DAY_H}
     (ROOT / 'data.js').write_text('// Built by tools/build.py; edit data/ instead.\nwindow.DATA = ' + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ';\n')
     stamp()
     print(f'{len(st)} stops, {len(js)} journeys, {sum(j["km"] for j in js):,} km, {len(data["media"])} media, data.js {(ROOT / "data.js").stat().st_size // 1024} KB')

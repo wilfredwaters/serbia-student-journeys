@@ -75,7 +75,7 @@ function shot(a){
   if(n < 0){ return {key:s.id}; }
   while(n > 0 && a.f < (s.shots[n][0] === 'finish' ? s.finish / s.dur : s.shots[n][0])){ n--; }
   var ids = s.shots[n][1], out = {key:s.id + n};
-  if(ids[0] === 'goal'){ out.goal = true; return out; }
+  if(ids[0] === 'goal' || ids[0] === 'country'){ out[ids[0]] = true; return out; }
   out.journeys = ids[0] === 'all' ? s.js : ids.map(function(id){ return byId[id]; }).filter(Boolean);
   out.rail = DATA.rail.filter(function(r){ return ids.indexOf(r.id) >= 0; });
   return out;
