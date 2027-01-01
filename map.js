@@ -4,6 +4,7 @@
 //   view.stop(step, done)    a new stop: its towns, the earlier journeys in gray, the crosshair
 //   view.draw(parts)         [{j, p, line, moving}] the journeys of this stop, as far as they are
 //   view.rail(list)          [{line, state}] plan, built or open
+//   view.sign(kind, a, b)    a label on the Belgrade–Novi Sad section: 'works' or 'open', two lines; no kind takes it away
 //   view.protests(list)      [{place, p}] towns with a protest so far, as dots
 //   view.trains(list)        [{id, p, soko, say}] the trains on the line, as round badges
 //   view.media(list, newest, pick)   a dot for each item seen; the newest as a picture
@@ -150,6 +151,14 @@ function beyond(on){
   if(calm){ return map.setPaintProperty('beyond', 'line-opacity', .6); }
   glow = setInterval(function(){ bright = !bright; map.setPaintProperty('beyond', 'line-opacity', bright ? .8 : .2); }, PULSE_MS);
 }
+// What state the first section is in, written beside it.
+var board = null;
+function sign(kind, a, b){
+  if(board){ board.remove(); board = null; }
+  if(!kind){ return; }
+  var s = DATA.rail.filter(function(r){ return r.id === 'bg-ns'; })[0];
+  board = marker('sign ' + kind, '<b>' + esc(a) + '</b>' + esc(b), Trip.part(s, .5).slice(-1)[0], 'left');
+}
 function put(id, features){ map.getSource(id).setData(set(features)); }
 function marker(cls, html, p, anchor){
   var el = document.createElement('div');
@@ -254,7 +263,7 @@ map.on('move', tie);
 map.on('resize', tie);
 map.on('resize', function(){ resizedFn(); });
 function frame(step, shot){
-  var pts = (shot.journeys || (shot.goal || shot.country ? [] : step.js)).concat(shot.rail || []).reduce(function(a, j){ return a.concat(j.line); }, []), box = map.getContainer(), small = box.clientWidth < 700;
+  var pts = (shot.journeys || (shot.goal || shot.country ? [] : step.js)).concat(shot.rail || [], (shot.places || []).map(function(p){ return {line:[p]}; })).reduce(function(a, j){ return a.concat(j.line); }, []), box = map.getContainer(), small = box.clientWidth < 700;
   if(shot.country){ pts = SERBIA; }
   if(!pts.length && !shot.goal && step.kind === 'rail' && step.id !== 'reopen'){ pts = DATA.rail.reduce(function(a, s){ return step.rail[s.id] && (step.id !== 'open2' || s.id !== 'hu') && (step.id !== 'now' || s.id === 'bg-ns' || s.id === 'ns-su') ? a.concat(s.line) : a; }, []); }
   if(!pts.length){ return map.flyTo({center:step.p, zoom:step.place === 'Novi Sad station' ? STATION_ZOOM : shot.goal ? ARRIVE_ZOOM : PLACE_ZOOM, duration:calm ? 0 : GLIDE_MS, essential:true}); }
@@ -265,7 +274,7 @@ function frame(step, shot){
 function show(layer, on){ off[layer] = !on; LAYERS[layer].forEach(function(id){ map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none'); }); }
 return {
   ready:function(fn){ if(ready){ fn(); } else { waiting.push(fn); } },
-  stop:stop, draw:draw, protests:protests, trains:trains, votes:votes, beyond:beyond, media:media, tie:tie, beside:function(fn){ beside = fn; }, frame:frame, show:show,
+  stop:stop, draw:draw, protests:protests, trains:trains, votes:votes, beyond:beyond, sign:sign, media:media, tie:tie, beside:function(fn){ beside = fn; }, frame:frame, show:show,
   rail:function(list){ put('rail', list.map(function(x){ return line(x.line, {state:x.state}); }).concat(list.filter(function(x){ return x.growing; }).map(function(x){ return dot(x.line[x.line.length - 1], {state:'head'}); }))); },
   mode:function(m, on){ off[m] = !on; },
   base:function(n){ map.setLayoutProperty('sat', 'visibility', n === 'sat' ? 'visible' : 'none'); },

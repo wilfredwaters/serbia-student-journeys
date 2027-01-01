@@ -75,8 +75,9 @@ class Data(unittest.TestCase):
             if len(s['journeys']) < 4:
                 continue
             at, after = [(x[0], s['shots'][n + 1:]) for n, x in enumerate(s['shots']) if x[1] == ['all']][-1]
-            self.assertTrue(.5 < at <= ARRIVAL - .05, s['id'])
-            self.assertTrue(not after or after[0][0] >= ARRIVAL + .03, s['id'])
+            arrival = s['parts'][-1]['to'] if s['parts'] else ARRIVAL
+            self.assertTrue(.5 < at <= arrival - .05, s['id'])
+            self.assertTrue(not after or after[0][0] >= arrival + .03, s['id'])
 
     def test_parts_hold_every_journey_once_within_its_dates(self):
         known = {'a': {'start': '2025-05-05', 'end': '2025-05-08'}, 'b': {'start': '2025-05-01', 'end': '2025-05-12'}}
@@ -90,7 +91,8 @@ class Data(unittest.TestCase):
         for s in self.d['steps']:
             for p in s['parts']:
                 shown = [x for x in s['shots'] if x[0] <= p['from'] + .001][-1][1]
-                self.assertEqual(set(shown), set(p['ids']), s['id'])
+                if shown != ['all']:
+                    self.assertEqual({x for x in shown if x[0] != '@'}, set(p['ids']), s['id'])
 
     def test_election_adds_up(self):
         lists = self.d['election']['lists']

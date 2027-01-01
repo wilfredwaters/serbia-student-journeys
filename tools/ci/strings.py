@@ -6,7 +6,7 @@ import csv, html.parser, json, re, subprocess, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-CODE = ('app.js', 'add.js', 'map.js', 'trains.js')
+CODE = ('app.js', 'add.js', 'plan.js', 'map.js', 'trains.js')
 SHARED = ('dock.js', 'tour.js')
 SKIP = {'English', 'Srpski'}
 LITERAL = r"'((?:[^'\\]|\\.)*)'"

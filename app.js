@@ -3,7 +3,7 @@
 'use strict';
 var $ = function(s){ return document.querySelector(s); };
 var STEPS = DATA.steps, JS = DATA.journeys, MEDIA = DATA.media;
-var LIVE_VIDEOS = 2, SHOW_S = 2.6, TIE_KM = 1, STALL_S = 6, TICK_MS = 50, BUILT = 0.999, BEYOND = 'hu', REFIT_MS = 250, KIND = {rail:'#0a7d4b', event:'#1d1d1f', walk:COLORS.walk, bike:COLORS.bike, run:COLORS.run};
+var LIVE_VIDEOS = 2, STALL_S = 6, TICK_MS = 50, BUILT = 0.999, BEYOND = 'hu', REFIT_MS = 250, KIND = {rail:'#0a7d4b', event:'#1d1d1f', walk:COLORS.walk, bike:COLORS.bike, run:COLORS.run};
 var t = 0, playing = false, last = 0, stepNow = -1, following = true, drawnAt = 0, railDay = null, shownMedia = -1, shotNow = '', openJ = null;
 
 translatePage();
@@ -20,33 +20,7 @@ function span(a, b){ return new Intl.DateTimeFormat(LOCALE, {timeZone:'UTC', day
 function sources(list){ return '<ul class="src">' + list.map(function(s){ return '<li><a href="' + esc(s[1]) + '" target="_blank" rel="noopener">' + esc(LANG === 'sr' && s[0].indexOf('Wikipedia') ? s[0].split(':')[0] : s[0]) + '</a></li>'; }).join('') + '</ul>'; }
 function ends(j){ return town(j.stops[0].n) + ' → ' + town(j.stops[j.stops.length - 1].n); }
 
-// --- Media: each item appears at its date, kept inside its stop ------------------
-MEDIA.forEach(function(m){ m.day = m.date.length === 10 ? dayOf(m.date) : 0; });
-// The part of a stop a picture belongs to: the one with a journey nearest to its place, the first if they tie.
-function partFor(s, m){
-  var best = s.parts[0], least = Infinity;
-  s.parts.forEach(function(p){
-    var d = Math.min.apply(null, p.ids.map(function(id){ return Math.min.apply(null, Trip.journey[id].line.map(function(c){ return Trip.dist(c, m.p); })); }));
-    if(d < least - TIE_KM){ best = p; least = d; }
-  });
-  return best;
-}
-STEPS.forEach(function(s){
-  var mine = MEDIA.filter(function(m){ return m.step === s.id; }), gap = Math.min(SHOW_S, s.dur * 0.85 / Math.max(1, mine.length));
-  mine.forEach(function(m, k){
-    var p = s.js.length ? partFor(s, m) : s.parts[0];
-    var due = s.js.length ? ((m.day - p.t0) / Trip.DAY_MS + 0.7) * DATA.dayH / p.hours : k / mine.length;   // 0.7: mid-afternoon
-    m.due = Math.max(0, Math.min(1, due)) * (p.to - p.from) + p.from;
-  });
-  mine.sort(function(a, b){ return a.due - b.due; });
-  mine.forEach(function(m, k){
-    var at = m.due;
-    m.at = Math.max(s.from + at * s.dur, k ? mine[k - 1].at + gap : 0);
-  });
-  // Late ones move back, so the last still has its time.
-  for(var k = mine.length - 1, end = s.from + s.dur; k >= 0; k--){ mine[k].at = Math.min(mine[k].at, end - gap * (mine.length - k)); }
-});
-MEDIA.sort(function(a, b){ return a.at - b.at; }).forEach(function(m, n){ m.n = n; });
+// --- Media ---------------------------------------------------------------------
 function credit(m){ return (m.type === 'yt' ? 'YouTube: ' : L('Photo: ')) + '<a href="' + esc(m.url) + '" target="_blank" rel="noopener">' + esc(m.by) + '</a>' + (m.type === 'photo' ? ', ' + esc(m.lic) : ''); }
 function when(m){ return m.date.length === 10 ? fullDay(m.day) : m.date; }
 function embed(m, go){ return '<iframe title="' + esc(m.cap) + '" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" src="https://www.youtube-nocookie.com/embed/' + m.src + '?rel=0' + (go ? '&autoplay=1' : '') + '"></iframe>'; }
@@ -123,7 +97,7 @@ function story(){
   $('#story').innerHTML = '<div class="when">' + L('Stop {n} of {all}', {n:stepNow + 1, all:STEPS.length}) + ' · ' + span(s.t0, s.t1) + '</div><h2>' + esc(s.title) + '</h2><p class="say">' + esc(s.text) + '</p>'
     + (s.id === Trains.STOP ? '<div id="trains"></div>' : '') + (s.id === Votes.STOP ? '<div id="votes"></div>' : '')
     + (s.id === PROTEST_STOP ? '<p class="note key"><i class="k-protest"></i>' + L('Towns with a protest by the date shown. Not a full list.') + '</p>' : '')
-    + s.js.map(function(j){ return row(j, j.id === openJ ? 'on' : '') + (j.id === openJ ? detail(j) : ''); }).join('') + sources(s.src);
+    + s.js.map(function(j){ return row(j, j.id === openJ ? 'on' : '') + (j.id === openJ ? detail(j) : ''); }).join('') + (s.id === Trains.STOP ? '<p class="move"><button type="button" class="go">' + L('Map your movement') + '</button></p>' : '') + sources(s.src);
   Trains.stop(s.id, playing);
   Votes.stop(s.id);
 }
@@ -153,6 +127,7 @@ function tab(name){
   document.querySelectorAll('#panel .tab').forEach(function(p){ p.hidden = p.id !== name; });
   document.body.classList.toggle('t-feed', name === 'feed');
   AddForm.open(name === 'add');
+  Plan.open(name === 'plan');
 }
 $('#tabs').addEventListener('click', function(ev){ var b = ev.target.closest('[data-tab]'); if(!b){ return; } tab(b.dataset.tab); if(b.dataset.tab === 'add' && ev.isTrusted){ setPlay(false); } });   // the opening demo's own clicks don't pause
 SEARCH.box({mount:$('#search'), placeholder:L('Search towns, universities, rallies'), none:L('Nothing found'), items:function(){
@@ -167,8 +142,19 @@ $('#base').onchange = function(ev){ view.base(ev.target.value); };
 $('#shape').onchange = function(ev){ view.shape(ev.target.value); };
 
 // --- The moment on the map -----------------------------------------------------
+var OPENING = 'open1', signNow = '';
 var PROTEST_STOP = 'blockades', protestsNow = 0;
 function earlier(i){ return STEPS.slice(0, i).reduce(function(a, s){ return a.concat(s.js); }, []); }
+// The yellow line reaches Novi Sad before the section opens: the label says so, until it does.
+function sign(a){
+  var id = STEPS[a.i].id, opens = STEPS.filter(function(s){ return s.id === OPENING; })[0].t0;
+  var first = DATA.rail.filter(function(r){ return r.id === 'bg-ns'; })[0];
+  var kind = $('[data-layer=rail]').checked ? id === OPENING ? 'open' : a.date < opens && Trip.built(first, a.date) >= BUILT ? 'works' : '' : '';
+  if(kind === signNow){ return; }
+  signNow = kind;
+  if(kind === 'open'){ view.sign(kind, L('Open'), L('Since {day}', {day:fullDay(opens)})); }
+  else { view.sign(kind, L('Still under construction'), L('Opens {day}', {day:fullDay(opens)})); }
+}
 // Towns with a protest so far, at the stop where the blockades spread.
 function protests(a){
   var list = STEPS[a.i].id === PROTEST_STOP ? DATA.protests.filter(function(x){ return dayOf(x.date) <= a.date; }) : [];
@@ -207,6 +193,7 @@ function draw(force){
   if(changed || cut){ view.beyond(s.id === Trains.STOP && shot.rail && shot.rail.some(function(r){ return r.id === BEYOND; })); }
   rail(a);
   protests(a);
+  sign(a);
   Trains.opening(s.id, t - s.from);
   feed();
   var done = earlier(a.i), km = done.reduce(function(x, j){ return x + j.km; }, 0) + parts.reduce(function(x, p){ return x + p.km; }, 0), n = done.length + parts.filter(function(p){ return p.km > 0; }).length;
@@ -322,6 +309,10 @@ document.addEventListener('keydown', function(ev){
   if(ev.key === 'ArrowLeft'){ ev.preventDefault(); goStep(stepNow - 1); }
 });
 
+// The planner has no tab: the end screen and the last stop lead to it.
+function move(){ setPlay(false); follow(false); document.body.classList.remove('no-right'); tab('plan'); }
+$('#story').addEventListener('click', function(ev){ if(ev.target.closest('.move button')){ move(); } });
+
 // --- Splash, end, tutorial ----------------------------------------------------------
 var CHAPTERS = ['line', 'collapse', 'walk1', 'final'];
 var TOUR = [
@@ -354,6 +345,7 @@ $('#end').addEventListener('click', function(ev){
   $('#end').hidden = true;
   if(b.dataset.go === 'again'){ goStep(0); setPlay(true); }
   if(b.dataset.go === 'add'){ tab('add'); setPlay(false); }
+  if(b.dataset.go === 'plan'){ move(); }
 });
 
 // --- Start ------------------------------------------------------------------------

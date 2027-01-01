@@ -6,8 +6,8 @@
 <title>On Foot to Change: Serbia's Student Journeys, 2024–2026</title>
 <meta name="description" content="The walks, rides and relay runs of Serbia's students, from the Novi Sad station disaster to their election win, replayed on a map beside the railway being built.">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=6a5da45b">
-<script src="i18n-sr.js?v=355b7ce7"></script>
+<link rel="stylesheet" href="style.css?v=ab44b706">
+<script src="i18n-sr.js?v=aba58c82"></script>
 <script src="i18n.js?v=df60615b"></script>
 </head>
 <body>
@@ -61,6 +61,7 @@
       <div class="lay"><label>World <select id="shape"><option value="mercator">Flat map</option><option value="globe">Globe</option></select></label></div>
     </div>
     <div id="add" class="tab" role="tabpanel" hidden></div>
+    <div id="plan" class="tab" role="tabpanel" hidden></div>
     <div id="about" class="tab" role="tabpanel" hidden></div>
   </aside>
 </div>
@@ -73,21 +74,22 @@
   <div class="spCh"></div>
   <p class="note">Routes are reconstructed: the towns come from news reports and the students' announcements; the roads between them are computed.</p>
 </div></div>
-<div id="end" hidden><div class="in"><button type="button" class="x" aria-label="Close">×</button><h2>From a fallen canopy to a change of government</h2><div class="pts"></div><div class="spB"><button type="button" class="go" data-go="again">↺ Watch again</button><button type="button" data-go="add">+ Add a missing journey</button></div></div></div>
+<div id="end" hidden><div class="in"><button type="button" class="x" aria-label="Close">×</button><h2>From a fallen canopy to a change of government</h2><div class="pts"></div><div class="cta"><h3>Where will you move?</h3><p>They crossed the map on foot, by bicycle and running. Plan your own movement: where will you go to bring about change?</p><button type="button" class="go" data-go="plan">Map your movement</button></div><div class="spB"><button type="button" data-go="again">↺ Watch again</button><button type="button" data-go="add">+ Add a missing journey</button></div></div></div>
 <dialog id="box" aria-label="Photo or video"><div class="view"></div><p></p><button type="button" data-go="-1" aria-label="Previous">‹</button><button type="button" data-go="1" aria-label="Next">›</button><button type="button" data-go="0" aria-label="Close">×</button></dialog>
 <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
 <script src="dock.js?v=585904ba"></script>
 <script src="search.js?v=7d931c3d"></script>
 <script src="tour.js?v=dee46069"></script>
-<script src="data.js?v=ed3bd4ac"></script>
+<script src="data.js?v=ae061237"></script>
 <script src="basemap.js?v=6caa9b04"></script>
-<script src="trip.js?v=4bfa30e2"></script>
-<script src="map.js?v=961b9210"></script>
+<script src="trip.js?v=649c1daf"></script>
+<script src="map.js?v=3a72ca62"></script>
 <script src="votes.js?v=2da68a1e"></script>
 <script src="trains.js?v=1be25ba2"></script>
 <script src="add.js?v=21fdf190"></script>
+<script src="plan.js?v=41d3f94d"></script>
 <script src="about.js?v=0bd332f5"></script>
-<script src="app.js?v=1d88d5d5"></script>
+<script src="app.js?v=c1a3a508"></script>
 <script src="grab.js?v=ec5fa71d"></script>
 </body>
 </html>

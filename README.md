@@ -11,6 +11,7 @@ Open `index.html` through any web server, for example `python3 -m http.server`. 
 | File | What it holds |
 |---|---|
 | `data/journeys.csv` | one row per journey; `via` is `Town@day;~Town`, where `@` marks a dated stop and `~` our guess |
+| `plan.js` | the closing call to action: readers draw a movement of their own; nothing is sent or stored |
 | `data/protests.csv` | the first dated protest found for each town, 22 November 2024 to 26 January 2025 |
 | `data/election.csv`, `data/votes.json` | election results by list, and as one dot per 2,000 votes (built by `tools/votes.py`) |
 | `data/steps.csv` | the story's stops and texts; `shots` is what the camera shows: `share of the stop:journeys`, `all`, `goal`, `country` or railway sections, in order |

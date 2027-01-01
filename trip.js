@@ -7,7 +7,8 @@
 //   Trip.start(i)           the second at which stop i begins
 //   Trip.km(j, at)          km journey j has covered at that moment
 //   Trip.spot(j, km)        {p, line}: the place that far along, and the line up to it
-//   Trip.shot(at)           {key, journeys | rail | goal}: what the camera shows, from the shots column of data/steps.csv
+//   Trip.shot(at)           {key, journeys | rail | places | goal}: what the camera shows, from the shots column of data/steps.csv
+//   m.at, m.day, m.n        when each picture of DATA.media appears (seconds), its date, its place in that order
 //   Trip.built(section, d)  share of a railway section built by a date, 0 to 1
 //
 // A stop told in parts (the parts column) runs the calendar once for each: what happened "meanwhile" plays when it is told.
@@ -16,6 +17,7 @@ var Trip = (function(){
 'use strict';
 var DAY_MS = 864e5, H = DATA.dayH, MORNING = 9;
 var WORDS_S = 2.9, READ_LEAST_S = 9, JOURNEY_LEAST_S = 16, PER_JOURNEY_S = 1, VOICE_LEAD_S = 0.8, VOICE_REST_S = 1.2;
+var SHOW_S = 2.6, TIE_KM = 1, AFTERNOON = 0.7;   // a picture's least time on show; part of the day it appears
 var LEAD = 0.06, HOLD = 0.16;                    // shares of a stop before anyone sets off, and after all arrive
 var R = 6371, RAD = Math.PI / 180;
 
@@ -59,6 +61,31 @@ DATA.steps.forEach(function(s){
   s.parts.forEach(function(p){ p.t0 = day(p.start); p.hours = (Math.round((day(p.end) - p.t0) / DAY_MS) + 1) * H; });
 });
 
+// --- Media: each item appears at its date, kept inside its stop ------------------
+// The part of a stop a picture belongs to: the one with a journey nearest to its place, the first if they tie.
+function partFor(s, m){
+  var best = s.parts[0], least = Infinity;
+  s.parts.forEach(function(p){
+    var d = Math.min.apply(null, p.ids.map(function(id){ return Math.min.apply(null, byId[id].line.map(function(c){ return dist(c, m.p); })); }));
+    if(d < least - TIE_KM){ best = p; least = d; }
+  });
+  return best;
+}
+DATA.media.forEach(function(m){ m.day = m.date.length === 10 ? day(m.date) : 0; });
+DATA.steps.forEach(function(s){
+  var mine = DATA.media.filter(function(m){ return m.step === s.id; }), gap = Math.min(SHOW_S, s.dur * 0.85 / Math.max(1, mine.length));
+  mine.forEach(function(m, k){
+    var p = s.js.length ? partFor(s, m) : s.parts[0];
+    var due = s.js.length ? ((m.day - p.t0) / DAY_MS + AFTERNOON) * H / p.hours : k / mine.length;
+    m.due = Math.max(0, Math.min(1, due)) * (p.to - p.from) + p.from;
+  });
+  mine.sort(function(a, b){ return a.due - b.due; });
+  mine.forEach(function(m, k){ m.at = Math.max(s.from + m.due * s.dur, k ? mine[k - 1].at + gap : 0); });
+  // Late ones move back, so the last still has its time.
+  for(var k = mine.length - 1, end = s.from + s.dur; k >= 0; k--){ mine[k].at = Math.min(mine[k].at, end - gap * (mine.length - k)); }
+});
+DATA.media.sort(function(a, b){ return a.at - b.at; }).forEach(function(m, n){ m.n = n; });
+
 function at(t){
   t = Math.max(0, Math.min(total, t));
   var i = DATA.steps.length - 1;
@@ -79,6 +106,7 @@ function shot(a){
   var ids = s.shots[n][1], out = {key:s.id + n};
   if(ids[0] === 'goal' || ids[0] === 'country'){ out[ids[0]] = true; return out; }
   out.journeys = ids[0] === 'all' ? s.js : ids.map(function(id){ return byId[id]; }).filter(Boolean);
+  out.places = ids.filter(function(id){ return id[0] === '@'; }).map(function(id){ return DATA.places[id.slice(1)]; });
   out.rail = DATA.rail.filter(function(r){ return ids.indexOf(r.id) >= 0; });
   return out;
 }

@@ -50,16 +50,17 @@ def clip_versions(stop):
     return {lang: hashlib.md5(f.read_bytes()).hexdigest()[:8] if f.exists() else '' for lang, f in files.items()}
 
 
-def shots(cell, known):
+def shots(cell, known, places=()):
     """What the camera shows during a stop: '0:all;0.3:journey+journey;0.84:goal' as [[share of the stop, [ids]], ...].
 
-    'all' is every journey of the stop, 'goal' its place, 'country' Serbia, a railway section its line.
+    'all' is every journey of the stop, 'goal' its place, 'country' Serbia, a railway section its line,
+    '@Čačak' a town to keep in view as well.
     """
     out, before = [], -1
     for part in filter(None, cell.split(';')):
         at, _, what = part.partition(':')
         ids = what.split('+')
-        if set(ids) - set(known) - {'all', 'goal', 'country'}:
+        if set(ids) - set(known) - {'all', 'goal', 'country'} - {'@' + p for p in places}:
             raise ValueError(f'shots: unknown name in {part}')
         at = float(at)
         if not before < at < 1:
@@ -203,7 +204,7 @@ def steps(known, places):
         used.update(ids)
         out.append({'id': r['id'], 'start': r['start'], 'end': r['end'], 'kind': r['kind'], 'title': r['title'],
                     'place': r['place'], 'p': places[r['place']], 'journeys': ids,
-                    'rail': rail, 'text': r['text'], 'shots': shots(r['shots'], ids + list(rail)), 'parts': parts(r['parts'], ids, known), 'src': links(r['sources']),
+                    'rail': rail, 'text': r['text'], 'shots': shots(r['shots'], ids + list(rail), places), 'parts': parts(r['parts'], ids, known), 'src': links(r['sources']),
                     'sr': sr[r['id']], 'voice': {lang: said.get((r['id'], lang), 0) for lang in ('en', 'sr')}, 'clip': clip_versions(r['id'])})
     if used != set(known):
         raise ValueError(f'journeys in no stop: {set(known) - used}')
