@@ -36,7 +36,7 @@ var LAYERS = {journeys:['live-case', 'live'], past:['past'], rail:['rail-plan-ca
 var PROTEST = '#7b2cbf';
 var WORKS = '#ffc800', WORKS_EDGE = '#1d1d1f';                               // the railway being built: yellow and black, like a barrier
 var VOTES = ['#ff4a5c', '#c3c8d0', '#7c8bff'], NIGHT = '#12141b', VEIL = .9, DOT_PX = 3.1, REACH = 7, COUNT_MS = 6000, COUNT_STEP_MS = 100;   // the chart colors, brighter for the dark map; DOT_PX at zoom 7, where tools/votes.py gives each dot 6.4 px
-var SERBIA = [[18.82, 42.23], [23.0, 46.19]], PULSE_MS = 900, LAND_ZOOM = 6.5, FAR_ZOOM = 4, GLOBE_SHARE = 1;      // FAR_ZOOM: too wide to place a start by a tap
+var SERBIA = [[18.82, Border.ours ? 41.85 : 42.23], [23.0, 46.19]], PULSE_MS = 900, LAND_ZOOM = 6.5, FAR_ZOOM = 4, GLOBE_SHARE = 1;      // FAR_ZOOM: too wide to place a start by a tap
 var PLACE_ZOOM = 10.5, ARRIVE_ZOOM = 11.5, FADED = 0.35, STATION_ZOOM = 15, MAX_ZOOM = 10.5, GLIDE_MS = 1800;
 var LOCAL = ['coalesce', ['get', LANG === 'sr' ? 'name:sr-Latn' : 'name:en'], ['get', 'name:latin'], ['get', 'name']];      // place names, in the reader's language if the map has them
 var calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -53,7 +53,7 @@ var map = new maplibregl.Map({
   container:'map', pixelRatio:Math.min(window.devicePixelRatio || 1, 1.5), center:[20.4, 45.6], zoom:6, attributionControl:{compact:true},
   style:{version:8, projection:{type:'globe'}, glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
     sources:{
-      openmaptiles:Object.assign({attribution:'OpenFreeMap © OpenMapTiles, data © OpenStreetMap contributors · Routes: OSRM, FOSSGIS'}, BASEMAP.sources.openmaptiles),
+      openmaptiles:Object.assign({attribution:'OpenFreeMap © OpenMapTiles, data © OpenStreetMap contributors · Routes: OSRM, FOSSGIS'}, BASEMAP.sources.openmaptiles), kosovo:BASEMAP.sources.kosovo,
       sat:{type:'raster', tiles:[ESRI], tileSize:256, maxzoom:19, attribution:'Imagery: Esri, Maxar, Earthstar Geographics'},
       votes:source(), protests:source(), beyond:source(), past:source(), live:source(), rail:source(), towns:source(), media:source(), draft:source(), ideas:source()
     },

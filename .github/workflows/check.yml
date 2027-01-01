@@ -23,3 +23,5 @@ jobs:
         run: python3 tests/test_build.py
       - name: Every picture is on the map when it appears
         run: node tests/camera.js
+      - name: Each reader sees the right border of Serbia
+        run: node tests/border.js

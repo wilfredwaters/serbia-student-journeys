@@ -32,15 +32,16 @@ function open(p, n){
   var b = new maplibregl.LngLatBounds(), ends = p.w.ends && p.w.ends[LANG], l = p.tracks[0].line;
   p.tracks.forEach(function(t){ t.line.forEach(function(c){ b.extend(c); }); });
   if(!p.w.line){ b = new maplibregl.LngLatBounds(START); }          // the heart of Serbia, until its border is shown
-  var land = F.countries[p.w.country], share = land && Math.max(b.getEast() - b.getWest(), b.getNorth() - b.getSouth()) / (land.box[1][0] - land.box[0][0]);
+  var land = F.countries[Border.ours && p.w.country + '_RS' in F.countries ? p.w.country + '_RS' : p.w.country], share = land && Math.max(b.getEast() - b.getWest(), b.getNorth() - b.getSouth()) / (land.box[1][0] - land.box[0][0]);
   p.land = land; p.speck = share < SPECK; p.short = share < SHORT; p.out = false;
   var m = new maplibregl.Map({
     container:p.el.querySelector('.m'), interactive:false, attributionControl:false, pixelRatio:1, bounds:b, fitBoundsOptions:{padding:ends ? PAD : 10}, fadeDuration:0,
     style:{version:8, projection:{type:'globe'}, glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
-      sources:Object.assign({}, BASEMAP.sources, {land:{type:'geojson', buffer:0, data:set(land ? land.lines.map(function(l){ return feature('Polygon', [l]); }).concat(land.lines.map(function(l){ return feature('LineString', l.concat([l[0]])); })) : [])}, go:{type:'geojson', data:set([])}, ends:{type:'geojson', data:set(ends ? [feature('Point', l[0], {name:ends[0]}), feature('Point', l[l.length - 1], {name:ends[1]})] : [])}}),
+      sources:Object.assign({}, BASEMAP.sources, {land:{type:'geojson', buffer:0, data:set(land ? land.lines.map(function(l){ return feature('Polygon', [l]); }).concat((land.border || land.lines.map(function(l){ return l.concat([l[0]]); })).map(function(l){ return feature('LineString', l); }), (land.dashed || []).map(function(l){ return feature('LineString', l, {dashed:true}); })) : [])}, go:{type:'geojson', data:set([])}, ends:{type:'geojson', data:set(ends ? [feature('Point', l[0], {name:ends[0]}), feature('Point', l[l.length - 1], {name:ends[1]})] : [])}}),
       layers:BASEMAP.layers.concat([
         {id:'land', type:'fill', source:'land', filter:['==', ['geometry-type'], 'Polygon'], paint:{'fill-antialias':false, 'fill-color':COLORS.walk, 'fill-opacity':0, 'fill-opacity-transition':{duration:OUT_MS}}},
-        {id:'border', type:'line', source:'land', filter:['==', ['geometry-type'], 'LineString'], layout:{'line-join':'round'}, paint:{'line-color':'#1d1d1f', 'line-width':1.8, 'line-opacity':0, 'line-opacity-transition':{duration:OUT_MS}}},
+        {id:'border', type:'line', source:'land', filter:['all', ['==', ['geometry-type'], 'LineString'], ['!', ['has', 'dashed']]], layout:{'line-join':'round'}, paint:{'line-color':'#1d1d1f', 'line-width':1.8, 'line-opacity':0, 'line-opacity-transition':{duration:OUT_MS}}},
+        {id:'dashed', type:'line', source:'land', filter:['has', 'dashed'], paint:{'line-color':'#1d1d1f', 'line-width':1.8, 'line-dasharray':[2, 1.6], 'line-opacity':0, 'line-opacity-transition':{duration:OUT_MS}}},
         {id:'case', type:'line', source:'go', filter:['==', ['geometry-type'], 'LineString'], layout:{'line-cap':'round', 'line-join':'round'}, paint:{'line-color':'#fff', 'line-width':ends ? 8 : 4}},
         {id:'go', type:'line', source:'go', filter:['==', ['geometry-type'], 'LineString'], layout:{'line-cap':'round', 'line-join':'round'}, paint:{'line-color':COLORS.walk, 'line-width':ends ? 5 : 2.2}},
         {id:'ends', type:'circle', source:'ends', paint:{'circle-radius':5, 'circle-color':'#fff', 'circle-stroke-color':'#1d1d1f', 'circle-stroke-width':2}},
@@ -59,7 +60,7 @@ function country(p, n, ms){
   p.out = true;
   p.el.classList.add('out');
   m.setPaintProperty('land', 'fill-opacity', .1);
-  m.setPaintProperty('border', 'line-opacity', 1);
+  ['border', 'dashed'].forEach(function(id){ m.setPaintProperty(id, 'line-opacity', 1); });
   if(p.w.ends){ m.setPaintProperty('go', 'line-width', 3); m.setPaintProperty('case', 'line-width', 5); }
   m.setPaintProperty('ends', 'circle-radius', p.speck ? 6 : p.short ? 0 : 3.5);
   if(p.short){ m.setLayoutProperty('names', 'visibility', 'none'); m.setPaintProperty('ends', 'circle-stroke-width', p.speck ? 2 : 0); }
