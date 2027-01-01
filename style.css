@@ -140,18 +140,22 @@ h1,h2,h3{font-family:Georgia,serif;line-height:1.2;margin:0}
 #end .n{font:700 clamp(16px,1.7vw,24px)/1.1 Georgia,serif;color:var(--accent)}
 #end .t{font-size:12px;line-height:1.25;color:var(--muted)}
 #end .spB{justify-content:center;margin-top:1.6vh}
-#end .walks{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
-#end figure{display:flex;flex-direction:column;margin:0;border:2px solid var(--line);border-radius:8px;overflow:hidden;text-align:left;transition:border-color .4s,box-shadow .4s}
+#end .walks{display:flex;gap:10px}
+#end figure{flex:1 1 0;min-width:0;display:flex;flex-direction:column;margin:0;border:2px solid var(--line);border-radius:8px;overflow:hidden;text-align:left;transition:border-color .4s,box-shadow .4s}
 #end figure.told{border-color:var(--accent);box-shadow:0 0 0 3px rgba(200,16,46,.25)}
-#end .m{height:min(44vh,430px)}
+#end .m{height:min(52vh,500px)}
 #end figcaption{padding:8px 10px 10px;font-size:13px;line-height:1.35}
 #end figcaption b{display:block;font-size:15px}#end figcaption small{display:block;color:var(--muted);font-size:12.5px}
 #end figcaption span{display:block;margin-top:4px;opacity:0;transition:opacity .8s}#end .there figcaption span{opacity:1}
-#end .cta{max-width:640px;margin:2vh auto 0;transition:transform .6s}
-#end .cta.now{transform:scale(1.06)}
-#end .cta h3{margin:0 0 6px;font:700 clamp(22px,3.4vw,36px)/1.15 Georgia,serif}
-#end .cta p{margin:0 0 12px;font-size:clamp(14px,1.4vw,17px)}
-#end .cta .go{font-size:18px;padding:12px 26px}
+/* The empty map opens in the middle and pushes the others aside. */
+#end .you{flex:0 1 0;min-width:0;position:relative;margin:0 -10px 0 0;padding:0;border:0 solid var(--accent);border-radius:8px;overflow:hidden;background:#f2f3f0;cursor:pointer;visibility:hidden;transition:flex-grow 1.2s ease,margin 1.2s ease}
+#end.asking .you{flex-grow:2.3;margin:0;border-width:3px;visibility:visible}
+#end .you .m{position:absolute;inset:0;height:auto;display:block}
+#end .ask{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:14px;opacity:0;transition:opacity .8s;color:#1d1d1f;text-align:center}
+#end .you.now .ask{opacity:1}
+#end .ask b{font:700 clamp(28px,3.4vw,50px)/1.1 Georgia,serif;text-shadow:0 0 10px #fff,0 0 10px #fff,0 0 4px #fff}
+#end .ask span{padding:10px 20px;border-radius:6px;background:var(--accent);color:#fff;font-size:17px;font-weight:700}
+#end .you:hover .ask span,#end .you:focus-visible .ask span{background:#1d1d1f}
 #story .move{margin:12px 0}
 #plan .sum{font-weight:600}
 #end .x{position:absolute;right:14px;top:14px;font-size:20px}
@@ -185,7 +189,7 @@ h1,h2,h3{font-family:Georgia,serif;line-height:1.2;margin:0}
   #splash .sp{padding:14px 16px}
   #splash h1{font-size:22px}
   #splash p{font-size:14px}
-  #end{align-items:flex-start}#end .pts{grid-template-columns:1fr 1fr 1fr}#end .walks{grid-template-columns:1fr 1fr}#end figure:first-child{grid-column:1/-1}#end .m{height:24vh}
+  #end{align-items:flex-start}#end .pts{grid-template-columns:1fr 1fr 1fr}#end .walks{display:grid;grid-template-columns:1fr 1fr}#end .you{display:none}#end.asking .you{display:block;grid-column:1/-1;height:38vh}#end figure:first-child{grid-column:1/-1}#end .m{height:24vh}
   :is(#add,#plan) li{grid-template-columns:18px 1fr 124px 32px}
 }
 @media (min-width:701px) and (max-height:500px){
@@ -194,7 +198,7 @@ h1,h2,h3{font-family:Georgia,serif;line-height:1.2;margin:0}
   #hud{padding:4px 9px}#hud .date{font-size:16px}#now{font-size:11.5px}
   #splash .sp{padding:10px 16px}#splash h1{font-size:20px;margin-bottom:4px}#splash p{font-size:13px;margin-bottom:5px}
   .spCh{grid-template-columns:repeat(4,1fr);margin-bottom:5px}.spB{margin:6px 0}.spB button{min-height:34px;padding:5px 12px}
-  #end h2{margin-bottom:1vh}#end .cta{margin-top:1vh;padding-top:1vh}#end .cta p{margin-bottom:6px}#end .cta .go{padding:6px 20px;font-size:16px}#end .pts{gap:1vh 2vw}#end .spB{margin-top:1vh}
+  #end h2{margin-bottom:1vh}#end .pts{gap:1vh 2vw}#end .spB{margin-top:1vh}
 }
 @container (max-height:330px){#now div:nth-child(n+4){display:none}}
 @container (max-height:250px){#now,#shot,#lead{display:none}}
@@ -240,15 +244,10 @@ h1,h2,h3{font-family:Georgia,serif;line-height:1.2;margin:0}
 #plan .maps{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 #plan .maps a,#plan .maps button{padding:8px 11px;border:1px solid #999;border-radius:6px;background:#fff;color:#1d1d1f;font-size:14px;font-weight:600;text-decoration:none}
 #plan h3{margin:16px 0 4px;font-size:15px}
-/* Small screens: the question stays in view while the panels scroll. */
+/* Small screens: the close button stays in view while the panels scroll. */
 @media (max-width:700px),(max-height:500px){
   #end{padding-top:8px}
   #end .x{position:fixed;right:10px;top:8px;z-index:2}
-  #end .cta{position:sticky;bottom:-12px;z-index:1;margin:8px auto 0;padding:8px 10px 12px;background:#fff;box-shadow:0 -6px 12px rgba(255,255,255,.9)}
-  #end .cta.now{transform:none}
-  #end .cta p{display:none}
-  #end .cta h3{font-size:22px}
-  #end .cta .go{font-size:16px;padding:9px 20px}
 }
-@media (max-width:700px){#end .m{height:17vh}#end figcaption span{font-size:12px}}
-@media (max-height:500px){#end h2{margin-bottom:16px}#end .m{height:40vh}#end .cta{display:flex;justify-content:center;align-items:center;gap:16px}#end .cta h3{margin:0}}
+@media (max-width:700px){#end figure .m{height:20vh}#end figcaption span{font-size:12px}}
+@media (min-width:701px) and (max-height:500px){#end h2{margin-bottom:16px}#end figure .m{height:38vh}#end.asking figcaption span{font-size:11px;line-height:1.25}#end .ask{gap:8px}#end .ask b{font-size:26px}#end .ask span{font-size:15px;padding:7px 14px}#end figcaption{font-size:12px;padding:5px 7px}#end figcaption b{font-size:13px}}

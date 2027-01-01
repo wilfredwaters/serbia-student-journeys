@@ -287,13 +287,13 @@ def finale():
     f = json.loads((ROOT / 'data' / 'finale.json').read_text(encoding='utf-8'))
     lines, src = json.loads((ROOT / 'data' / 'walks.json').read_text()), {r['id']: r for r in table('walks')}
     for lang, cues in f['cues'].items():
-        flat = [x for c in cues[:-1] for x in c] + cues[-1:]
-        if flat != sorted(flat) or len(cues) != len(f['walks']) + 1 or flat[-1] > voices()[('finale', lang)]:
+        flat = [x for c in cues[:-2] for x in c] + cues[-2:]
+        if flat != sorted(flat) or len(cues) != len(f['walks']) + 2 or flat[-1] > voices()[('finale', lang)]:
             raise ValueError(f'finale: cues out of order in {lang}')
     for w in f['walks']:
         if w['id'] in lines:
-            w.update(line=lines[w['id']]['line'], src=links(src[w['id']]['source']))
-    return {'cues': f['cues'], 'walks': f['walks'], 'clip': clip_versions('finale')}
+            w.update(line=lines[w['id']]['line'], country=src[w['id']]['country'], src=links(src[w['id']]['source']))
+    return {'cues': f['cues'], 'countries': json.loads((ROOT / 'data' / 'countries.json').read_text()), 'walks': f['walks'], 'clip': clip_versions('finale')}
 
 
 def main():
