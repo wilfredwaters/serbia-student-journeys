@@ -25,5 +25,5 @@ jobs:
         run: node tests/camera.js
       - name: Each reader sees the right border of Serbia
         run: node tests/border.js
-      - name: No town name or leader line in another's way
+      - name: City names stand clear of the vote dots
         run: node tests/names.js

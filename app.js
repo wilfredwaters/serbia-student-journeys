@@ -142,7 +142,7 @@ $('#base').onchange = function(ev){ view.base(ev.target.value); };
 
 // --- The moment on the map -----------------------------------------------------
 var OPENING = 'open1', signNow = '';
-var PROTEST_STOP = 'blockades', protestsNow = 0, NAMES_AT = .55;      // NAMES_AT: share of the election stop at which the narration turns to the towns in purple
+var PROTEST_STOP = 'blockades', protestsNow = 0;
 var FIRST_DAY = Math.min.apply(null, JS.map(function(j){ return j.t0; })), LAST_DAY = Math.max.apply(null, JS.map(function(j){ return dayOf(j.end); }));
 function earlier(i){ return STEPS.slice(0, i).reduce(function(a, s){ return a.concat(s.js); }, []); }
 // The yellow line reaches Novi Sad before the section opens: the label says so, until it does.
@@ -155,10 +155,9 @@ function sign(a){
   if(kind === 'open'){ view.sign(kind, L('Open'), L('Since {day}', {day:fullDay(opens)})); }
   else { view.sign(kind, L('Still under construction'), L('Opens {day}', {day:fullDay(opens)})); }
 }
-// Towns with a protest so far, at the stop where the blockades spread; their names again on the election map.
+// Towns with a protest so far, at the stop where the blockades spread.
 function protests(a){
-  var id = STEPS[a.i].id, list = id === PROTEST_STOP ? DATA.protests.filter(function(x){ return dayOf(x.date) <= a.date; }) : [];
-  view.winter(id === Votes.STOP && a.f >= NAMES_AT);
+  var list = STEPS[a.i].id === PROTEST_STOP ? DATA.protests.filter(function(x){ return dayOf(x.date) <= a.date; }) : [];
   if(list.length === protestsNow){ return; }
   protestsNow = list.length;
   view.protests(list);

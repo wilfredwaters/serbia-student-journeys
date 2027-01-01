@@ -35,8 +35,8 @@ for others the line between them is dashed.
 1 January 2027) date a protest or blockade in, each at the first date usable there. Niš is at 15 December because the timeline
 says "by mid-December". The timelines do not name every town, so the map says the list is not full.
 
-The same 31 towns are named in purple on the election map. The timelines record vigils or silences in some and protests in others, so the
-text says "vigils and protests".
+At the election the narration recalls that map. The timelines record vigils or silences in some towns and protests in others, so the
+text says "vigils and protests". It does not claim that the protests decided any one town's vote.
 
 **The opening.** The first half minute replays all 38 journeys together, out of date order, as the last stop does.
 
