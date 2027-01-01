@@ -57,7 +57,7 @@ function bars(){
 // --- The map's key, and the place the reader points at ----------------------------------------
 function key(){
   return '<h3>' + L('On the map: land doesn’t vote, people do') + '</h3><p class="note">' + L('Each dot is {n} votes, placed where people live. Dots never overlap, so a city swells to its real share of the vote.', {n:whole(map ? map.per : 2000)}) + '</p>'
-    + '<ul class="vkey"><li><i class="v-students"></i>' + esc(by.students.say) + '</li><li><i class="v-rest"></i>' + L('Other lists') + '</li><li><i class="v-united"></i>' + esc(by.united.say) + '</li></ul><p class="note"><b class="v-winter">' + L('Names in purple') + '</b>: ' + L('towns with vigils and protests in the first winter, November 2024 to January 2025, seen at stop {n}. Not a full list.', {n:DATA.steps.findIndex(function(s){ return s.id === 'blockades'; }) + 1}) + '</p><div id="vpick" aria-live="polite"></div>'
+    + '<ul class="vkey"><li><i class="v-students"></i>' + esc(by.students.say) + '</li><li><i class="v-rest"></i>' + L('Other lists') + '</li><li><i class="v-united"></i>' + esc(by.united.say) + '</li></ul><p class="note"><b class="v-winter">' + L('Names in purple') + '</b>: ' + L('towns with vigils and protests in the first winter, November 2024 to January 2025, seen at stop {n}. Not a full list.', {n:DATA.steps.findIndex(function(s){ return s.id === 'blockades'; })}) + '</p><div id="vpick" aria-live="polite"></div>'
     + '<p class="note">' + L('Inside each place, dots are sorted by list, not by neighborhood.') + (map ? ' ' + L('Not drawn: {n} votes cast abroad, in prisons and in Kosovo.', {n:whole(map.away)}) : '') + '</p>';
 }
 function show(p){

@@ -16,6 +16,7 @@ PACE_KM = {'walk': 25, 'bike': 90, 'run': 110}     # a day, only where no start 
 EARTH_KM = 6371.0088
 SIMPLE_M = 40                                      # route points closer than this to the line are dropped
 MODES = tuple(PACE_KM)
+INTRO = 'intro'                                     # the opening, outside the calendar
 KINDS = ('rail', 'event', 'walk', 'bike', 'run')
 MEDIA = ('yt', 'photo')
 ELECTORATE, TURNOUT = 6451292, 68.89
@@ -53,14 +54,14 @@ def clip_versions(stop):
 def shots(cell, known, places=()):
     """What the camera shows during a stop: '0:all;0.3:journey+journey;0.84:goal' as [[share of the stop, [ids]], ...].
 
-    'all' is every journey of the stop, 'goal' its place, 'country' Serbia, a railway section its line,
+    'all' is every journey of the stop, 'goal' its place, 'country' Serbia, 'world' the turning globe, a railway section its line,
     '@Čačak' a town to keep in view as well.
     """
     out, before = [], -1
     for part in filter(None, cell.split(';')):
         at, _, what = part.partition(':')
         ids = what.split('+')
-        if set(ids) - set(known) - {'all', 'goal', 'country'} - {'@' + p for p in places}:
+        if set(ids) - set(known) - {'all', 'goal', 'country', 'world'} - {'@' + p for p in places}:
             raise ValueError(f'shots: unknown name in {part}')
         at = float(at)
         if not before < at < 1:
@@ -198,9 +199,9 @@ def steps(known, places):
                 raise ValueError(f'{r["id"]}: unknown journey {x}')
             if known[x]['start'] < r['start'] or known[x]['end'] > r['end']:
                 raise ValueError(f'{r["id"]}: {x} runs outside the stop ({known[x]["start"]} to {known[x]["end"]})')
-        if r['kind'] not in KINDS or r['start'] <= before or r['end'] < r['start']:
+        if r['kind'] not in KINDS or r['start'] <= before and r['id'] != INTRO or r['end'] < r['start']:
             raise ValueError(f'{r["id"]}: bad kind or dates')
-        before, rail = r['end'], dict(x.split(':') for x in r['rail'].split(';') if x)
+        before, rail = before if r['id'] == INTRO else r['end'], dict(x.split(':') for x in r['rail'].split(';') if x)
         used.update(ids)
         out.append({'id': r['id'], 'start': r['start'], 'end': r['end'], 'kind': r['kind'], 'title': r['title'],
                     'place': r['place'], 'p': places[r['place']], 'journeys': ids,
@@ -282,6 +283,16 @@ def protests(places):
     return out
 
 
+def intro():
+    """When each line of the opening begins, in seconds of its clip, per language."""
+    out = json.loads((ROOT / 'data' / 'intro.json').read_text())
+    for lang, c in out.items():
+        at = [c[k] for k in ('cause', 'border', 'won', 'ask', 'more')]
+        if at != sorted(at) or at[0] <= 0 or at[-1] >= voices()[(INTRO, lang)]:
+            raise ValueError(f'intro: cues out of order in {lang}')
+    return out
+
+
 def capitals():
     """Countries scoring 8 or more for state-embedded actors, by their capitals."""
     return [{'country': {'en': r['country'], 'sr': r['country_sr']}, 'capital': {'en': r['capital'], 'sr': r['capital_sr']}, 'p': [float(r['lon']), float(r['lat'])], 'score': float(r['score'])} for r in table('capitals')]
@@ -311,7 +322,7 @@ def main():
     for s in rail:
         w = works[s['id']]
         s.update(name=w['name'], start=w['start'], end=w['end'], line=[[round(x, 4), round(y, 4)] for x, y in simplify(s['line'])])
-    data = {'trains': trains(rail), 'steps': st, 'journeys': js, 'rail': rail, 'media': media({s['id'] for s in st}, places), 'places': places, 'election': election(), 'protests': protests(places), 'finale': finale(), 'capitals': capitals(), 'dayH': DAY_H}
+    data = {'trains': trains(rail), 'steps': st, 'journeys': js, 'rail': rail, 'media': media({s['id'] for s in st}, places), 'places': places, 'election': election(), 'protests': protests(places), 'finale': finale(), 'capitals': capitals(), 'intro': intro(), 'dayH': DAY_H}
     (ROOT / 'data.js').write_text('// Built by tools/build.py; edit data/ instead.\nwindow.DATA = ' + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ';\n')
     stamp()
     print(f'{len(st)} stops, {len(js)} journeys, {sum(j["km"] for j in js):,} km, {len(data["media"])} media, data.js {(ROOT / "data.js").stat().st_size // 1024} KB')

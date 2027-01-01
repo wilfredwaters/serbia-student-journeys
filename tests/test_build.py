@@ -130,7 +130,7 @@ class Data(unittest.TestCase):
 
     def test_line_reaches_novi_sad_when_the_first_stop_ends(self):
         built = {r['id']: r['end'] for r in self.d['rail']}
-        self.assertEqual(built['bg-ns'], self.d['steps'][0]['end'])
+        self.assertEqual(built['bg-ns'], next(s for s in self.d['steps'] if s['id'] == 'line')['end'])
 
     def test_every_stop_has_both_voices(self):
         for s in self.d['steps']:
@@ -160,6 +160,12 @@ class Data(unittest.TestCase):
         n = {m: sum(j['mode'] == m for j in js) for m in build.MODES}
         self.assertEqual((n['walk'], n['bike'], n['run'], round(sum(j['km'] for j in js), -2)), (31, 6, 1, 9800))
         self.assertIn('31 walks, 6 rides and one run, about 9,800 km', text)
+
+    def test_opening_comes_first_and_counts_every_journey(self):
+        first = self.d['steps'][0]
+        self.assertEqual(first['id'], build.INTRO)
+        self.assertIn(f'{len(self.d["journeys"])} walks, rides and runs, about 9,800 km', first['text'])
+        self.assertEqual([x[1][0] for x in first['shots']], ['country', '@Bruxelles', 'world'])
 
     def test_every_photo_is_credited(self):
         for m in self.d['media']:

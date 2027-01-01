@@ -4,8 +4,8 @@
   "sr": "Nisu bili prvi koji su prešli mapu da donesu promenu. U Indiji je Gandi 1930. prešao 387 km do mora u Dandiju i prekršio britanski zakon o soli. U Sjedinjenim Državama su učesnici marša 1965. pešačili od Selme do Montgomerija, u Alabami. Tog avgusta donet je Zakon o biračkim pravima. U Jermeniji je Nikol Pašinjan 2018. pešačio od Gjumrija do Jerevana, glavnog grada. 25 dana po dolasku bio je premijer. I ponovo u Sjedinjenim Državama, Zohran Mamdani je 2025. za jednu noć prešao Menhetn celom dužinom, u Njujorku. Nekoliko dana kasnije pobedio je na stranačkim izborima, a u novembru i na izborima za gradonačelnika. Nijedan hod nije sam doneo promenu. Ali svi su krenuli. Kuda ćete vi krenuti? Globus označava glavne gradove 61 zemlje koje u Globalnom indeksu organizovanog kriminala za 2025. imaju ocenu 8 ili više od 10 za aktere unutar države: kriminalce koji deluju iz državnih struktura. Srbija je među njima. Ocenu 8 dobila je 2021, 2023. i 2025. godine, svaki put pre izbora. Sledeća ocena pokazaće da li se to menja. Kliknite ili dodirnite globus i isplanirajte svoj pokret. Označite svako mesto na putu. Zatim ih pošaljite u aplikaciju za mape koju već koristite, na primer Google mape ili Apple mape, ili ih sačuvajte za svoj GPS."
  },
  "cues": {
-  "en": [[0, 2.9], [3, 9.1], [11.1, 16.9], [21.1, 26.7], [31.4, 39.6], 43.8, 46.7],
-  "sr": [[0, 3.7], [4, 10.8], [13.6, 20], [25.5, 31.3], [35.5, 43.9], 52.3, 56.4]
+  "en": [[0, 2.9], [3, 9.1], [11.1, 16.9], [21.1, 26.7], [31.4, 39.6], 42.4, 46.7],
+  "sr": [[0, 3.7], [4, 10.8], [13.6, 20], [25.5, 31.3], [35.5, 43.9], 51, 56.4]
  },
  "walks": [
   {"id": "serbia", "tag": {"en": "Serbia", "sr": "Srbija", "side": "left"}, "country": "SRB", "land": {"en": "Serbia", "sr": "Srbija"}, "en": ["Serbia", "2024–2026", "38 journeys; then a new government was voted in."], "sr": ["Srbija", "2024–2026.", "38 putovanja; zatim je izabrana nova vlast."]},

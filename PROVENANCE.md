@@ -38,6 +38,8 @@ says "by mid-December". The timelines do not name every town, so the map says th
 The same 31 towns are named in purple on the election map. The timelines record vigils or silences in some and protests in others, so the
 text says "vigils and protests".
 
+**The opening.** The first half minute replays all 38 journeys together, out of date order, as the last stop does.
+
 **Capitals on the planner.** `data/capitals.csv`: the 61 countries scoring 8 or more for "State-embedded actors" in the sheet
 `2025_dataset` of GI-TOC's https://ocindex.net/assets/downloads/global_oc_index.xlsx (SHA-256 `0bdfe894…7b55f5`; the site names no
 license). Coordinates: Natural Earth 1:10m populated places. Exceptions: Ciudad de la Paz, capital of Equatorial Guinea by decree of

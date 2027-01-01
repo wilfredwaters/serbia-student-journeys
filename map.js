@@ -5,10 +5,12 @@
 //   view.draw(parts, tiny)   [{j, p, line, moving}] the journeys of this stop, as far as they are; tiny: dots in place of badges
 //   view.rail(list)          [{line, state}] plan, built or open
 //   view.sign(kind, a, b)    a label on the Belgrade–Novi Sad section: 'works' or 'open', two lines; no kind takes it away
-//   view.protests(list, names)   [{place, p}] towns with a protest so far, as dots; names: by name only, in purple, among the votes
+//   view.protests(list)      [{place, p}] towns with a protest so far, as dots
+//   view.winter(yes)         on the election map, name the towns of the first winter's protests
 //   view.trains(list)        [{id, p, soko, say}] the trains on the line, as round badges
 //   view.media(list, newest, pick)   a dot for each item seen; the newest as a picture
 //   view.frame(step)         camera on the stop        view.hands(fn)  the reader moved the map
+//   view.asked(fn)           a tap on the opening's globe
 //   view.show(layer, on)  view.mode(mode, on)  view.base(name)
 //   view.draft(points, color)  view.onTap(fn)          the form's own line; map taps
 var COLORS = {walk:'#d7263d', bike:'#1f6fd1', run:'#d96a00'};
@@ -36,7 +38,7 @@ var LAYERS = {journeys:['live-case', 'live'], past:['past'], rail:['rail-plan-ca
 var PROTEST = '#7b2cbf';
 var WORKS = '#ffc800', WORKS_EDGE = '#1d1d1f';                               // the railway being built: yellow and black, like a barrier
 var VOTES = ['#ff4a5c', '#c3c8d0', '#7c8bff'], NIGHT = '#12141b', VEIL = .9, DOT_PX = 3.1, REACH = 7, COUNT_MS = 6000, COUNT_STEP_MS = 100;   // the chart colors, brighter for the dark map; DOT_PX at zoom 7, where tools/votes.py gives each dot 6.4 px
-var SERBIA = [[18.82, Border.ours ? 41.85 : 42.23], [23.0, 46.19]], PULSE_MS = 900, LAND_ZOOM = 6.5, FAR_ZOOM = 4, GLOBE_SHARE = 1;      // FAR_ZOOM: too wide to place a start by a tap
+var SERBIA = [[18.82, Border.ours ? 41.85 : 42.23], [23.0, 46.19]], PULSE_MS = 900, LAND_ZOOM = 6.5, FAR_ZOOM = 4, GLOBE_SHARE = .84, CALL_SHARE = .92, CALL_PX = 10, SAID = .17;      // FAR_ZOOM: too wide to place a start by a tap
 var PLACE_ZOOM = 10.5, ARRIVE_ZOOM = 11.5, FADED = 0.35, STATION_ZOOM = 15, MAX_ZOOM = 10.5, GLIDE_MS = 1800;
 var LOCAL = ['coalesce', ['get', LANG === 'sr' ? 'name:sr-Latn' : 'name:en'], ['get', 'name:latin'], ['get', 'name']];      // place names, in the reader's language if the map has them
 var calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -50,7 +52,7 @@ var byMode = ['match', ['get', 'mode'], 'walk', COLORS.walk, 'bike', COLORS.bike
 function wide(a, b, c){ return ['interpolate', ['linear'], ['zoom'], 4, a, 8, b, 13, c]; }
 
 var map = new maplibregl.Map({
-  container:'map', pixelRatio:Math.min(window.devicePixelRatio || 1, 1.5), center:[20.4, 45.6], zoom:6, attributionControl:{compact:true},
+  container:'map', pixelRatio:Math.min(window.devicePixelRatio || 1, 1.5), center:[20, 30], zoom:1.5, attributionControl:{compact:true},
   style:{version:8, projection:{type:'globe'}, glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
     sources:{
       openmaptiles:Object.assign({attribution:'OpenFreeMap © OpenMapTiles, data © OpenStreetMap contributors · Routes: OSRM, FOSSGIS'}, BASEMAP.sources.openmaptiles), kosovo:BASEMAP.sources.kosovo,
@@ -103,6 +105,7 @@ map.on('load', function(){
 });
 ['dragstart', 'zoomstart', 'rotatestart'].forEach(function(e){ map.on(e, function(ev){ if(ev.originalEvent){ handsFn(); } }); });
 map.on('click', function(ev){
+  if(calling){ return askedFn(); }
   if(tap){
     var city = map.queryRenderedFeatures(ev.point, {layers:['capitals', 'capital-names']})[0];
     if(city){ return tap(Capitals.list[city.properties.n].p); }
@@ -126,24 +129,20 @@ function pickVote(at){
 // The votes stand alone, like lights at night: the map goes dark, and routes, railway and markers step aside.
 function quiet(on){
   map.setPaintProperty('veil', 'background-opacity', on ? VEIL : 0);
-  ink();
+  ['towns', 'protest-names'].forEach(function(id){ map.setPaintProperty(id, 'text-opacity', on ? 0 : 1); });      // their names stand beside the dots: lay()
   map.setPaintProperty('past', 'line-opacity', on ? 0 : .65);
   ['rail-open', 'rail-ties'].forEach(function(id){ map.setPaintProperty(id, 'line-opacity', on ? 0 : 1); });
   ['media', 'town-dots'].forEach(function(id){ ['circle-opacity', 'circle-stroke-opacity'].forEach(function(k){ map.setPaintProperty(id, k, on ? 0 : 1); }); });
-}
-// Town names: white among the votes, purple on a white edge where the winter's vigils and protests were (Wil).
-var winter = [];
-function ink(){
-  function pick(purple, other){ return winter.length ? ['case', ['in', ['get', 'name'], ['literal', winter]], purple, other] : other; }
-  map.setPaintProperty('towns', 'text-color', voting ? pick(PROTEST, '#fff') : '#1d1d1f');
-  map.setPaintProperty('towns', 'text-halo-color', voting ? pick('#fff', NIGHT) : '#fff');
 }
 // The election's dots, only at its stop. They arrive in random order, like a count.
 function votes(dots, fn){
   clearInterval(counting);
   showVote = fn; voting = !!dots; picked = -1;
   put('votes', (dots || []).map(function(d, n){ return dot([d[0], d[1]], {p:d[2], c:d[3], n:n}); }));
+  document.body.classList.toggle('voting', voting);
   quiet(voting);
+  if(dots){ cloud = dots.reduce(function(a, d){ return [[Math.min(a[0][0], d[0]), Math.max(a[0][1], d[1])], [Math.max(a[1][0], d[0]), Math.min(a[1][1], d[1])]]; }, [[180, -90], [-180, 90]]); }
+  relay();
   map.setPaintProperty('votes', 'circle-opacity', 1);
   map.setFilter('votes', null);
   if(!dots || calm){ return; }
@@ -216,14 +215,40 @@ function draw(parts, tiny){
   });
   Object.keys(movers).forEach(function(id){ if(!keep[id]){ movers[id].remove(); delete movers[id]; } });
 }
-function protests(list, names){
-  ['circle-opacity', 'circle-stroke-opacity'].forEach(function(k){ map.setPaintProperty('protests', k, names ? 0 : k === 'circle-opacity' ? .85 : 1); });
-  map.setPaintProperty('protest-names', 'text-color', names ? PROTEST : '#1d1d1f');
-  map.setLayoutProperty('protest-names', 'text-font', [names ? 'Noto Sans Bold' : 'Noto Sans Regular']);
-  winter = names ? list.map(function(x){ return town(x.place); }) : [];
-  ink();
-  put('protests', list.map(function(x){ return dot(x.p, {name:town(x.place), named:ANCHORS.indexOf(x.place) >= 0}); }));
+function protests(list){ put('protests', list.map(function(x){ return dot(x.p, {name:town(x.place), named:ANCHORS.indexOf(x.place) >= 0}); })); }
+// The election map's names, beside the dots and tied to their towns. First the biggest cities, in white;
+// then, when the narration recalls them, every town of the first winter's vigils and protests, in purple.
+var NAME_PX = 13, NAME_SMALL_PX = 11, NAME_GAP = 1.3, CLOUD_PX = 14, EDGE_PX = 6;    // CLOUD_PX: from the outermost dot to the names
+var names = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), winter = false, cloud = null, due = 0;
+names.id = 'names';
+map.getContainer().appendChild(names);
+var TOWNS = DATA.protests.map(function(x){ return {name:town(x.place), p:x.p, big:ANCHORS.indexOf(x.place) >= 0}; });
+function wideOf(px){ var g = document.createElement('canvas').getContext('2d'); g.font = '700 ' + px + 'px sans-serif'; return Math.max.apply(null, TOWNS.map(function(t){ return g.measureText(t.name).width; })); }
+function lay(){
+  due = 0;
+  names.style.display = voting ? '' : 'none';
+  if(!voting || !cloud){ return; }
+  var c = map.getContainer(), w = c.clientWidth, h = c.clientHeight, box = c.getBoundingClientRect(), px = w < 700 ? NAME_SMALL_PX : NAME_PX, wide = wideOf(px) + EDGE_PX;
+  var a = map.project(cloud[0]), b = map.project(cloud[1]), all = winter && !off.protests;
+  function rect(sel){ var e = c.querySelector(sel), r = e && e.offsetHeight ? e.getBoundingClientRect() : null; return r && {top:r.top - box.top, foot:r.bottom - box.top}; }
+  var hud = rect('#hud'), copy = rect('#shot'), ctrl = rect('.maplibregl-ctrl-bottom-right');
+  var room = {left:Math.max(wide, a.x - CLOUD_PX), right:Math.min(w - wide, b.x + CLOUD_PX), gap:px * NAME_GAP,
+    tops:{left:(hud ? hud.foot : 0) + px, right:px}, feet:{left:(copy ? copy.top : h) - px, right:(ctrl ? ctrl.top : h) - px}};
+  var seen = TOWNS.map(function(t){ var q = map.project(t.p); return {t:t, x:q.x, y:q.y}; }).filter(function(q){ return q.x > 0 && q.x < w && q.y > 0 && q.y < h; });
+  var lines = '', words = '';
+  Names.place(seen, room).forEach(function(n){
+    var t = seen[n.i].t, left = n.side === 'left', d = 'M' + (n.x + (left ? 3 : -3)).toFixed(1) + ' ' + n.y.toFixed(1) + 'L' + n.tx.toFixed(1) + ' ' + n.ty.toFixed(1);
+    if(!all && (!t.big || off.towns)){ return; }
+    lines += '<path class="halo" d="' + d + '"/><path d="' + d + '"/><circle cx="' + n.tx.toFixed(1) + '" cy="' + n.ty.toFixed(1) + '" r="2.6"/>';
+    words += '<text x="' + n.x.toFixed(1) + '" y="' + n.y.toFixed(1) + '" text-anchor="' + (left ? 'end' : 'start') + '">' + esc(t.name) + '</text>';
+  });
+  names.setAttribute('class', all ? 'winter' : '');
+  names.style.fontSize = px + 'px';
+  names.innerHTML = lines + words;
 }
+function relay(){ if(!due){ due = requestAnimationFrame(lay); } }
+map.on('move', relay);
+map.on('resize', relay);
 function trains(list){
   var keep = {};
   (off.rail ? [] : list).forEach(function(x){
@@ -291,26 +316,50 @@ map.on('resize', tie);
 map.on('resize', function(){ resizedFn(); });
 function frame(step, shot){
   halt();
+  call(!!shot.world);
+  if(shot.world){ return; }
   var pts = (shot.journeys || (shot.goal || shot.country ? [] : step.js)).concat(shot.rail || [], (shot.places || []).map(function(p){ return {line:[p]}; })).reduce(function(a, j){ return a.concat(j.line); }, []), box = map.getContainer(), small = box.clientWidth < 700;
   if(shot.country){ pts = SERBIA; }
   if(!pts.length && !shot.goal && step.kind === 'rail' && step.id !== 'reopen'){ pts = DATA.rail.reduce(function(a, s){ return step.rail[s.id] && (step.id !== 'open2' || s.id !== 'hu') && (step.id !== 'now' || s.id === 'bg-ns' || s.id === 'ns-su') ? a.concat(s.line) : a; }, []); }
   if(!pts.length){ return map.flyTo({center:step.p, zoom:step.place === 'Novi Sad station' ? STATION_ZOOM : shot.goal ? ARRIVE_ZOOM : PLACE_ZOOM, duration:calm ? 0 : GLIDE_MS, essential:true}); }
   var b = pts.reduce(function(b, p){ return b.extend(p); }, new maplibregl.LngLatBounds(pts[0], pts[0]));
   var h = box.clientHeight, w = box.clientWidth, hud = box.querySelector('#hud');   // only when it floats on the map
-  map.fitBounds(b, {padding:{top:hud ? Math.min(hud.offsetHeight + 30, h * .36) : Math.min(50, h * .12), bottom:Math.min(50, h * .12), left:Math.min(small ? 24 : 70, w * .1), right:Math.min(small ? 50 : 130, w * .16)}, maxZoom:MAX_ZOOM, duration:calm ? 0 : GLIDE_MS, essential:true});
+  var side = step.id === Votes.STOP ? wideOf(small ? NAME_SMALL_PX : NAME_PX) + EDGE_PX + CLOUD_PX : 0, said = step.intro && document.body.classList.contains('opening') ? h * SAID : 0;      // names beside the dots; the opening's line of text
+  map.fitBounds(b, {padding:{top:said ? said : hud && hud.offsetHeight ? Math.min(hud.offsetHeight + 30, h * .36) : Math.min(50, h * .12), bottom:Math.min(50, h * .12), left:side || Math.min(small ? 24 : 70, w * .1), right:side || Math.min(small ? 50 : 130, w * .16)}, maxZoom:MAX_ZOOM, duration:calm ? 0 : GLIDE_MS, essential:true});
 }
-var unspin = null, unlabel = null;
-function halt(){ if(unspin){ unspin(); unspin = null; } }
+var unspin = null, unlabel = null, calling = false, askedFn = function(){};
+// How wide the globe is, and how far below the middle: all of the map, or between the opening's words.
+function wideGlobe(){
+  var c = map.getContainer(), w = c.clientWidth, h = c.clientHeight, over = calling && c.querySelector('#call .big'), box, top, foot;
+  if(!over || !over.offsetHeight){ return {wide:Math.min(w, h) * GLOBE_SHARE}; }
+  box = c.getBoundingClientRect(); top = over.getBoundingClientRect().bottom - box.top + CALL_PX; foot = c.querySelector('#call .go').getBoundingClientRect().top - box.top - CALL_PX;
+  return {wide:Math.min(w * CALL_SHARE, foot - top), dy:(top + foot - h) / 2};
+}
+// The closing scene's movements: their routes, and labels to press if pick is given.
+function movements(yes, pick){
+  if(unlabel){ unlabel(); unlabel = null; }
+  put('ideas', yes ? [].concat.apply([], Globe.ideas.map(function(i){ return i.lines.map(function(l){ return line(l); }); })) : []);
+  if(yes){ unlabel = Globe.labels(map, pick); }
+}
+// The opening's last view: from wherever the camera is, out to the turning globe.
+function call(yes){
+  if(calling === yes){ if(yes && !unspin){ unspin = Globe.spin(map, wideGlobe, true); } return; }
+  calling = yes;
+  movements(yes);
+  ['towns', 'town-dots'].forEach(function(id){ map.setLayoutProperty(id, 'visibility', yes || off.towns ? 'none' : 'visible'); });
+  if(yes){ unspin = Globe.spin(map, wideGlobe, true); }
+}
+function halt(){ if(unspin){ unspin(); unspin = null; map.setPadding({top:0, bottom:0, left:0, right:0}); } }
 ['mousedown', 'touchstart', 'wheel'].forEach(function(e){ map.on(e, halt); });
 function fitLines(lines){
   var b = new maplibregl.LngLatBounds();
   lines.forEach(function(l){ l.forEach(function(p){ b.extend(p); }); });
   map.fitBounds(b, {padding:50, maxZoom:12, duration:calm ? 0 : GLIDE_MS, essential:true});
 }
-function show(layer, on){ off[layer] = !on; LAYERS[layer].forEach(function(id){ map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none'); }); }
+function show(layer, on){ off[layer] = !on; LAYERS[layer].forEach(function(id){ map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none'); }); relay(); }
 return {
   ready:function(fn){ if(ready){ fn(); } else { waiting.push(fn); } },
-  stop:stop, draw:draw, protests:protests, trains:trains, votes:votes, beyond:beyond, sign:sign, media:media, tie:tie, beside:function(fn){ beside = fn; }, frame:frame, show:show,
+  stop:stop, draw:draw, protests:protests, winter:function(yes){ if(yes !== winter){ winter = yes; relay(); } }, trains:trains, votes:votes, beyond:beyond, sign:sign, media:media, tie:tie, beside:function(fn){ beside = fn; }, frame:frame, show:show,
   rail:function(list){ put('rail', list.map(function(x){ return line(x.line, {state:x.state}); }).concat(list.filter(function(x){ return x.growing; }).map(function(x){ return dot(x.line[x.line.length - 1], {state:'head'}); }))); },
   mode:function(m, on){ off[m] = !on; },
   base:function(n){ map.setLayoutProperty('sat', 'visibility', n === 'sat' ? 'visible' : 'none'); },
@@ -320,15 +369,14 @@ return {
   onTap:function(fn){ tap = fn; },
   // Planning starts on the turning globe, with the closing scene's routes to learn from.
   plan:function(yes){
-    halt(); if(unlabel){ unlabel(); unlabel = null; }
-    put('ideas', yes ? [].concat.apply([], Globe.ideas.map(function(i){ return i.lines.map(function(l){ return line(l); }); })) : []);
+    halt(); calling = false;
+    movements(yes, function(i){ halt(); fitLines(i.frame); });
     map.getSource('capitals').setData(Capitals.source(yes));
     map.setLayoutProperty('places', 'visibility', yes ? 'visible' : 'none');
     ['towns', 'town-dots'].forEach(function(id){ map.setLayoutProperty(id, 'visibility', yes || off.towns ? 'none' : 'visible'); });
-    if(yes){ unlabel = Globe.labels(map, function(i){ halt(); fitLines(i.frame); }); }
   },
-  turn:function(){ halt(); unspin = Globe.spin(map, GLOBE_SHARE); },
-  halt:halt,
+  turn:function(){ halt(); unspin = Globe.spin(map, wideGlobe); },
+  halt:halt, asked:function(fn){ askedFn = fn; },
   near:function(){ return map.getZoom() >= FAR_ZOOM; },
   land:function(p){ halt(); map.flyTo({center:p, zoom:LAND_ZOOM, duration:calm ? 0 : GLIDE_MS, essential:true}); },
   zoomed:function(fn){ map.on('zoomend', fn); },

@@ -13,7 +13,8 @@
 //   Trip.built(section, d)  share of a railway section built by a date, 0 to 1
 //
 // A stop told in parts (the parts column) runs the calendar once for each: what happened "meanwhile" plays when it is told.
-// The stop ALL runs every journey again, all at once: those within Serbia arrive as its second shot begins, those abroad at the end.
+// The opening (INTRO) and the stop ALL run every journey again, all at once: those within Serbia arrive as its second shot begins, those abroad at the end,
+// or in the opening as the globe appears.
 // People move from 09:00 to 18:00, so nights take no time in the story.
 var Trip = (function(){
 'use strict';
@@ -21,6 +22,7 @@ var DAY_MS = 864e5, H = DATA.dayH, MORNING = 9;
 var WORDS_S = 2.9, READ_LEAST_S = 9, JOURNEY_LEAST_S = 16, PER_JOURNEY_S = 1, VOICE_LEAD_S = 0.8, VOICE_REST_S = 1.2;
 var SHOW_S = 2.6, TIE_KM = 1, AFTERNOON = 0.7;   // a picture's least time on show; part of the day it appears
 var LEAD = 0.06, HOLD = 0.16;                    // shares of a stop before anyone sets off, and after all arrive
+var INTRO = 'intro', INTRO_REST_S = 3;             // the opening, and its extra time at the end to press a button
 var ALL = 'every', NORTH = 46.2, ALL_HOLD = 0.2;   // the closing stop; Serbia's northern edge; its share left after the last arrival
 var R = 6371, RAD = Math.PI / 180;
 
@@ -55,10 +57,15 @@ DATA.rail.forEach(function(s){
 var total = 0;
 DATA.steps.forEach(function(s){
   s.js = s.journeys.map(function(id){ return byId[id]; });
-  s.t0 = day(s.start); s.t1 = day(s.end); s.all = s.id === ALL;
+  s.t0 = day(s.start); s.t1 = day(s.end); s.intro = s.id === INTRO; s.all = s.intro || s.id === ALL;
   var read = Math.max(READ_LEAST_S, s.text.split(/\s+/).length / WORDS_S);
   s.said = s.voice[LANG];                        // the narration's length; its stop is never shorter
   s.dur = Math.max(s.js.length ? Math.max(JOURNEY_LEAST_S, read) + PER_JOURNEY_S * s.js.length : read, s.said ? VOICE_LEAD_S + s.said + VOICE_REST_S : 0);
+  if(s.intro){
+    s.dur += INTRO_REST_S;
+    var cue = DATA.intro[LANG];                  // the camera follows the voice, in either language
+    [0, cue.border, cue.ask].forEach(function(c, n){ s.shots[n] = [n ? (VOICE_LEAD_S + c) / s.dur : 0, s.shots[n][1]]; });
+  }
   s.from = total; total += s.dur;
   s.parts = s.parts.length ? s.parts : [{from:LEAD, to:1 - HOLD, start:s.start, end:s.end, ids:s.journeys}];
   s.parts.forEach(function(p){ p.t0 = day(p.start); p.hours = (Math.round((day(p.end) - p.t0) / DAY_MS) + 1) * H; });
@@ -107,7 +114,7 @@ function shot(a){
   if(n < 0){ return {key:s.id}; }
   while(n > 0 && a.f < s.shots[n][0]){ n--; }
   var ids = s.shots[n][1], out = {key:s.id + n};
-  if(ids[0] === 'goal' || ids[0] === 'country'){ out[ids[0]] = true; return out; }
+  if(ids[0] === 'goal' || ids[0] === 'country' || ids[0] === 'world'){ out[ids[0]] = true; return out; }
   out.journeys = ids[0] === 'all' ? s.js : ids.map(function(id){ return byId[id]; }).filter(Boolean);
   out.places = ids.filter(function(id){ return id[0] === '@'; }).map(function(id){ return DATA.places[id.slice(1)]; });
   out.rail = DATA.rail.filter(function(r){ return ids.indexOf(r.id) >= 0; });
@@ -116,7 +123,7 @@ function shot(a){
 function partOf(s, j){ return s.parts.findIndex(function(p){ return p.ids.indexOf(j.id) >= 0; }); }
 function km(j, a){
   var s = DATA.steps[a.i];
-  if(s.all){ return j.km * Math.max(0, Math.min(1, (a.f - LEAD) / ((j.abroad ? 1 - ALL_HOLD : s.shots[1][0]) - LEAD))); }
+  if(s.all){ return j.km * Math.max(0, Math.min(1, (a.f - LEAD) / ((j.abroad ? s.intro ? s.shots[2][0] : 1 - ALL_HOLD : s.shots[1][0]) - LEAD))); }
   if(s.journeys.indexOf(j.id) < 0){ return j.t0 < s.t0 ? j.km : 0; }
   var n = partOf(s, j), h = a.u - (j.t0 - s.parts[n].t0) / DAY_MS * H, k = j.anchors;
   if(n !== a.part){ return n < a.part ? j.km : 0; }

@@ -94,7 +94,7 @@ function detail(j){
 }
 function story(){
   var s = STEPS[stepNow];
-  $('#story').innerHTML = '<div class="when">' + L('Stop {n} of {all}', {n:stepNow + 1, all:STEPS.length}) + ' · ' + (s.all ? span(FIRST_DAY, LAST_DAY) : span(s.t0, s.t1)) + '</div><h2>' + esc(s.title) + '</h2><p class="say">' + esc(s.text) + '</p>'
+  $('#story').innerHTML = '<div class="when">' + (s.intro ? L('In half a minute') : L('Stop {n} of {all}', {n:stepNow, all:STEPS.length - 1})) + ' · ' + (s.all ? span(FIRST_DAY, LAST_DAY) : span(s.t0, s.t1)) + '</div><h2>' + esc(s.title) + '</h2><p class="say">' + esc(s.text) + '</p>'
     + (s.id === Trains.STOP ? '<div id="trains"></div>' : '') + (s.id === Votes.STOP ? '<div id="votes"></div>' : '')
     + (s.id === PROTEST_STOP ? '<p class="note key"><i class="k-protest"></i>' + L('Towns with a protest by the date shown. Not a full list.') + '</p>' : '')
     + s.js.map(function(j){ return row(j, j.id === openJ ? 'on' : '') + (j.id === openJ ? detail(j) : ''); }).join('') + (s.all ? '<p class="move"><button type="button" class="go">' + L('Map your movement') + '</button></p>' : '') + sources(s.src);
@@ -142,7 +142,7 @@ $('#base').onchange = function(ev){ view.base(ev.target.value); };
 
 // --- The moment on the map -----------------------------------------------------
 var OPENING = 'open1', signNow = '';
-var PROTEST_STOP = 'blockades', protestsNow = '', NAMES_AT = .55;      // NAMES_AT: share of the election stop at which the narration turns to the towns in purple
+var PROTEST_STOP = 'blockades', protestsNow = 0, NAMES_AT = .55;      // NAMES_AT: share of the election stop at which the narration turns to the towns in purple
 var FIRST_DAY = Math.min.apply(null, JS.map(function(j){ return j.t0; })), LAST_DAY = Math.max.apply(null, JS.map(function(j){ return dayOf(j.end); }));
 function earlier(i){ return STEPS.slice(0, i).reduce(function(a, s){ return a.concat(s.js); }, []); }
 // The yellow line reaches Novi Sad before the section opens: the label says so, until it does.
@@ -157,11 +157,11 @@ function sign(a){
 }
 // Towns with a protest so far, at the stop where the blockades spread; their names again on the election map.
 function protests(a){
-  var id = STEPS[a.i].id, names = id === Votes.STOP && a.f >= NAMES_AT;
-  var list = names ? DATA.protests : id === PROTEST_STOP ? DATA.protests.filter(function(x){ return dayOf(x.date) <= a.date; }) : [], key = names + ' ' + list.length;
-  if(key === protestsNow){ return; }
-  protestsNow = key;
-  view.protests(list, names);
+  var id = STEPS[a.i].id, list = id === PROTEST_STOP ? DATA.protests.filter(function(x){ return dayOf(x.date) <= a.date; }) : [];
+  view.winter(id === Votes.STOP && a.f >= NAMES_AT);
+  if(list.length === protestsNow){ return; }
+  protestsNow = list.length;
+  view.protests(list);
 }
 function rail(a){
   var key = Math.floor(a.date / Trip.DAY_MS), s = STEPS[a.i];
@@ -180,7 +180,7 @@ function draw(force){
   var a = Trip.at(t), s = STEPS[a.i], changed = a.i !== stepNow, shot = Trip.shot(a), cut = shot.key !== shotNow;
   shotNow = shot.key;
   if(changed){
-    stepNow = a.i; railDay = null;
+    stepNow = a.i; railDay = null; stage();
     view.stop(s, s.all ? [] : earlier(a.i));
     if(s.journeys.indexOf(openJ) < 0){ openJ = null; rows(); }
     story();
@@ -202,6 +202,7 @@ function draw(force){
   if(!last){ $('#hud .date').textContent = s.all ? s.title : fullDay(a.date); }
   if(!last){ $('#hud .sums').textContent = n ? L('{n} journeys, {km} km so far', {n:n, km:num(km)}) : L('Before the journeys'); }
   $('#now').innerHTML = s.all ? '' : parts.map(function(p){ return '<div style="--c:' + COLORS[p.j.mode] + '"><i></i><span>' + esc(ends(p.j)) + '</span><b>' + num(p.km) + ' km</b></div>'; }).join('');
+  Intro.show(s.intro && playing ? t - s.from - Trip.VOICE_LEAD_S : null);
   $('#tip').textContent = s.title;
   if((changed || cut) && following){ view.frame(s, shot); }        // after the date box has its new height
   chart();
@@ -235,7 +236,7 @@ function chart(){
       g.fillRect(x + 3 + a * (ww - 6), TOP + 7 + n * bh, Math.max(2, (b - a) * (ww - 6)), Math.max(1, bh - 1.5));
     });
     var label = monthYear(s.t0), lw = g.measureText(label).width;
-    if(label !== said && x >= free && x + lw <= w){ said = label; g.fillStyle = '#333'; g.fillText(label, x, 2); free = x + lw + 8; }
+    if(!s.intro && label !== said && x >= free && x + lw <= w){ said = label; g.fillStyle = '#333'; g.fillText(label, x, 2); free = x + lw + 8; }
   });
   g.fillStyle = '#111';
   g.fillRect(t / Trip.total * w - 1, TOP - 4, 2.5, h);
@@ -249,15 +250,27 @@ cv.addEventListener('pointermove', function(ev){ if(grabbed){ scrub(ev); } });
 ['pointerup', 'pointercancel'].forEach(function(e){ cv.addEventListener(e, function(){ grabbed = false; }); });
 
 // --- Playing ---------------------------------------------------------------------
-var rate = dock.speed($('#play'), 1, {demo:true});
+var rate = dock.speed($('#play'), 1, {demo:false});
 function setPlay(on){
   if(on === playing){ return; }
   if(on && t >= Trip.total - 0.05){ t = 0; }
   playing = on;
+  stage();
+  if(!on){ Intro.show(null); }
   if(on){ Trains.stop(STEPS[Math.max(0, stepNow)].id, true); }
   voice();
   $('#play').textContent = on ? '⏸ ' + L('Pause') : '▶ ' + L('Play');
   if(on){ last = performance.now(); requestAnimationFrame(tick); }
+}
+// While the opening plays, the map has the whole window. The panels, and the demo that points them out, come with the story.
+var DEMO_WAIT_MS = 1200, shown = false;
+function stage(){
+  var s = STEPS[Math.max(0, stepNow)], on = playing && s.intro;
+  if(document.body.classList.contains('opening') !== on){
+    document.body.classList.toggle('opening', on);
+    window.dispatchEvent(new Event('resize'));
+  }
+  if(playing && !s.intro && !shown){ shown = true; setTimeout(function(){ dock.demo(); }, DEMO_WAIT_MS); }
 }
 function tick(now){
   if(!playing){ return; }
@@ -311,8 +324,11 @@ document.addEventListener('keydown', function(ev){
 });
 
 // The planner has no tab: the end screen and the last stop lead to it.
-function move(){ setPlay(false); follow(false); document.body.classList.remove('no-right'); tab('plan'); Plan.world(); }
+function move(){ setPlay(false); if(STEPS[stepNow].intro){ goStep(1); } follow(false); document.body.classList.remove('no-right'); tab('plan'); Plan.world(); }
 $('#story').addEventListener('click', function(ev){ if(ev.target.closest('.move button')){ move(); } });
+
+Intro.on(function(what){ if(what === 'plan'){ move(); } else { goStep(1); } });
+view.asked(move);
 
 // --- Splash, end, tutorial ----------------------------------------------------------
 var CHAPTERS = ['line', 'collapse', 'walk1', 'final'];
@@ -335,7 +351,8 @@ $('#splash').addEventListener('click', function(ev){
   $('#splash').hidden = true;
   if(b.dataset.ch){ goStep(STEPS.findIndex(function(s){ return s.id === b.dataset.ch; })); setPlay(true); }
   if(b.dataset.go === 'play'){ $('#play').click(); }
-  if(b.dataset.go === 'tour'){ tour(); }
+  if(b.dataset.go === 'explore'){ goStep(1); }
+  if(b.dataset.go === 'tour'){ goStep(1); tour(); }
 });
 var kmAll = JS.reduce(function(a, j){ return a + j.km; }, 0);
 $('#end .pts').innerHTML = [['16', 'people killed by the canopy'], [String(JS.length), 'journeys on this map'], [num(kmAll) + ' km', 'of road between them, as reconstructed'],
@@ -362,7 +379,7 @@ view.resized(function(){
 // The date and distances head the right panel. They float on the map where that panel is hidden or below it (phones).
 var roomy = matchMedia('(min-width:701px) and (min-height:501px)');
 function seat(){
-  var home = roomy.matches && !document.body.classList.contains('no-right') ? $('#head') : $('#map'), hud = $('#hud');
+  var home = roomy.matches && !document.body.classList.contains('no-right') && !document.body.classList.contains('opening') ? $('#head') : $('#map'), hud = $('#hud');
   if(hud.parentNode !== home){ home.prepend(hud); }
 }
 seat();

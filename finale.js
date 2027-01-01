@@ -9,7 +9,7 @@
 var Finale = (function(){
 'use strict';
 var F = DATA.finale, CUES = F.cues[LANG], ASK = CUES[CUES.length - 1], OPEN = CUES[CUES.length - 2], SILENT_S = 30, TICK_MS = 40, PAD = {top:30, bottom:34, left:46, right:46}, STALL_MS = 4000;
-var OUT_S = .4, OUT_MS = 2200, WIDEN_MS = 1200, OUT_PAD = {top:46, bottom:12, left:12, right:12}, START = [[19.4, 43.1], [22, 45.6]], SPECK = .05, SHORT = .15, MIDDLE = 3, GLOBE_SHARE = 1.04;   // a walk under these shares of its country shows as a dot, or as a line without its names
+var OUT_S = .4, OUT_MS = 2200, WIDEN_MS = 1200, OUT_PAD = {top:46, bottom:12, left:12, right:12}, START = [[19.4, 43.1], [22, 45.6]], SPECK = .05, SHORT = .15, MIDDLE = 3, GLOBE_SHARE = .96, CLEAR_PX = 6;   // a walk under these shares of its country shows as a dot, or as a line without its names
 var box = document.getElementById('end'), row = box.querySelector('.walks');
 var calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 var clip = new Audio(), maps = [], timer = null, began = 0, sound = false, moved = 0, heard = 0, yours = null, unspin = null, asking = false, settle = null;
@@ -24,7 +24,7 @@ var panels = F.walks.map(function(w){
 // The reader's own panel, in the middle; the whole of it leads to the planner.
 var you = document.createElement('button');
 you.type = 'button'; you.className = 'you'; you.dataset.go = 'plan';
-you.innerHTML = '<span class="ask"><b>' + L('Where will you move?') + '</b><span class="m" aria-hidden="true"></span><span class="say">' + L('Map your movement') + '</span><small class="cap"><i></i>' + L('Capitals of countries scoring 8 or more out of 10 for state-embedded actors, Global Organized Crime Index 2025') + '</small><small>' + L('Then send it to Google Maps, Apple Maps or another app.') + '</small></span>';
+you.innerHTML = '<span class="ask"><b>' + L('Where will you move?') + '</b><span class="m" aria-hidden="true"></span><span class="say">' + L('Map your movement') + '</span><small class="cap"><i></i>' + L('Capitals of countries scoring 8 or more out of 10 for state-embedded actors, Global Organized Crime Index 2025') + '</small><small class="to">' + L('Then send it to Google Maps, Apple Maps or another app.') + '</small></span>';
 row.insertBefore(you, row.children[MIDDLE]);
 function set(features){ return {type:'FeatureCollection', features:features}; }
 function feature(type, c, p){ return {type:'Feature', properties:p || {}, geometry:{type:type, coordinates:c}}; }
@@ -76,9 +76,15 @@ function ask(){
   Globe.labels(yours);
   settle = setTimeout(function(){
     panels.forEach(function(p, n){ if(p.out){ country(p, n, 600); } });
-    yours.resize(); unspin = Globe.spin(yours, GLOBE_SHARE);
+    yours.resize(); unspin = Globe.spin(yours, room);
     show(you);
   }, calm ? 0 : WIDEN_MS);
+}
+// The globe fills the panel, then makes room between the words once they appear.
+function room(){
+  var box = you.getBoundingClientRect(), top = box.top, foot = box.bottom;
+  if(you.classList.contains('now')){ top = you.querySelector('b').getBoundingClientRect().bottom + CLEAR_PX; foot = you.querySelector('.say').getBoundingClientRect().top - CLEAR_PX; }
+  return {wide:Math.min(box.width, foot - top) * GLOBE_SHARE, dy:(top + foot - box.top - box.bottom) / 2};
 }
 function show(el){ el.scrollIntoView({block:'nearest', behavior:calm ? 'auto' : 'smooth'}); }      // phones: the panels are taller than the screen
 function now(){ return calm ? Infinity : sound ? clip.currentTime : (performance.now() - began) / 1000 * ASK / SILENT_S; }
