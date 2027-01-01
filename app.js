@@ -333,8 +333,12 @@ $('#end').addEventListener('click', function(ev){
 dock.panel({id:'feed', side:'left', width:'33.333vw', bottom:'0px'});
 dock.panel({id:'panel', side:'right', width:390, bottom:'0px'});
 dock.strip({id:'strip', prop:'--strip', min:96, max:0.5, play:$('#play'), slim:88});
-// A panel that opens, shuts or is dragged changes the map's shape: fit the scene again once it rests.
+// A map that changes size (a panel opened, shut or dragged) drops its camera move: fit the scene again once it rests.
 var refit = null;
+view.resized(function(){
+  clearTimeout(refit);
+  refit = setTimeout(function(){ if(following && stepNow >= 0){ view.frame(STEPS[stepNow], Trip.shot(Trip.at(t))); } }, REFIT_MS);
+});
 // The date and distances head the right panel. They float on the map where that panel is hidden or below it (phones).
 var roomy = matchMedia('(min-width:701px) and (min-height:501px)');
 function seat(){
@@ -342,11 +346,7 @@ function seat(){
   if(hud.parentNode !== home){ home.prepend(hud); }
 }
 seat();
-window.addEventListener('resize', function(){
-  seat(); view.size(); chart();
-  clearTimeout(refit);
-  refit = setTimeout(function(){ if(following && stepNow >= 0){ view.frame(STEPS[stepNow], Trip.shot(Trip.at(t))); } }, REFIT_MS);
-});
+window.addEventListener('resize', function(){ seat(); view.size(); chart(); });
 rows();
 var first = STEPS.findIndex(function(s){ return s.id === location.hash.slice(1); });
 if(first > 0){ $('#splash').hidden = true; }

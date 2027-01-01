@@ -243,7 +243,7 @@ def trains(rail):
 def election():
     """The lists with their votes and seats, and the turnout (RIK's final report, 5 November 2026)."""
     lists = [{'id': r['id'], 'name': r['name'], 'sr': r['sr'], 'votes': int(r['votes']), 'seats': int(r['seats'])} for r in table('election')]
-    return {'lists': lists, 'electorate': ELECTORATE, 'turnout': TURNOUT, 'version': hashlib.md5((ROOT / 'data' / 'votes.geojson').read_bytes()).hexdigest()[:8]}
+    return {'lists': lists, 'electorate': ELECTORATE, 'turnout': TURNOUT, 'version': hashlib.md5((ROOT / 'data' / 'votes.json').read_bytes()).hexdigest()[:8]}
 
 
 def stamp():

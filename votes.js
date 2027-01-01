@@ -1,14 +1,15 @@
-// The election stop: seats, votes and turnout in the panel, and who came first in each municipality on the map.
+// The election stop: seats, votes and turnout in the panel, and the votes themselves, as dots, on the map.
+// Land does not vote, so no area is shaded.
 //
 //   data/election.csv  --> DATA.election {lists:[{id, name, votes, seats}], electorate, turnout}
-//   data/votes.geojson --> the map's fill, loaded when the stop is first shown
+//   data/votes.json    --> one dot per 2,000 votes where people live (tools/votes.py), loaded when the stop is first shown
 //
 //   Votes.stop(id)   a stop is on show; the charts are drawn into #votes, which exists only at Votes.STOP
 var Votes = (function(){
 'use strict';
-var STOP = 'vote', FILE = 'data/votes.geojson?v=' + DATA.election.version;
+var STOP = 'vote', FILE = 'data/votes.json?v=' + DATA.election.version;
 var ROWS = 8, INNER = 42, GAP = 11.5, DOT = 4.3, STEP_MS = 5;        // the half circle of seats
-var E = DATA.election, by = {}, picked = null;
+var E = DATA.election, by = {}, map = null, asked = false, on = false;
 var valid = E.lists.reduce(function(a, x){ return a + x.votes; }, 0), all = E.lists.reduce(function(a, x){ return a + x.seats; }, 0);
 E.lists.forEach(function(x){ x.say = LANG === 'sr' && x.sr ? x.sr : x.name; by[x.id] = x; });
 var rest = E.lists.filter(function(x){ return x.id !== 'students' && x.id !== 'united'; });
@@ -53,27 +54,37 @@ function bars(){
   }).join('') + '<p class="note">' + L('Shares of {n} valid votes. Turnout: {share} of {all} registered voters.', {n:whole(valid), share:pct(E.turnout), all:whole(E.electorate)}) + '</p>';
 }
 
-// --- The map's key, and the municipality the reader points at -------------------------------
+// --- The map's key, and the place the reader points at ----------------------------------------
 function key(){
-  function ramp(id, name){ return '<li><span class="ramp r-' + id + '"><i></i><i></i><i></i></span>' + esc(name) + '</li>'; }
-  return '<h3>' + L('On the map: who came first') + '</h3><ul class="vkey map">' + ramp('students', by.students.say) + ramp('united', by.united.say)
-    + '<li><i class="v-others"></i>' + L('A minority list') + '</li></ul><p class="note">' + L('Darker means a bigger lead: under 10 points, 10 to 25, over 25.') + '</p><div id="vpick" aria-live="polite"></div>';
+  return '<h3>' + L('On the map: land doesn’t vote, people do') + '</h3><p class="note">' + L('Each dot is {n} votes, placed where people live. Dots never overlap, so a city swells to its real share of the vote.', {n:whole(map ? map.per : 2000)}) + '</p>'
+    + '<ul class="vkey"><li><i class="v-students"></i>' + esc(by.students.say) + '</li><li><i class="v-rest"></i>' + L('Other lists') + '</li><li><i class="v-united"></i>' + esc(by.united.say) + '</li></ul><div id="vpick" aria-live="polite"></div>'
+    + '<p class="note">' + L('Inside each place, dots are sorted by list, not by neighborhood.') + (map ? ' ' + L('Not drawn: {n} votes cast abroad, in prisons and in Kosovo.', {n:whole(map.away)}) : '') + '</p>';
 }
 function show(p){
-  var box = document.getElementById('vpick');
-  picked = p;
+  var box = document.getElementById('vpick'), x = map && map.places[p];
   if(!box){ return; }
-  if(!p){ box.innerHTML = '<p class="note">' + L('Point at or tap a municipality for its result.') + '</p>'; return; }
-  box.innerHTML = '<b>' + esc(p.n.replace(', Belgrade', ', ' + town('Beograd'))) + '</b><br>' + esc(by.students.say) + ' ' + pct(p.s) + ' · ' + esc(by.united.say) + ' ' + pct(p.u)
-    + (by[p.w] && p.w !== 'students' && p.w !== 'united' ? '<br>' + esc(by[p.w].say) + ' ' + pct(p.f) : '');
+  if(!x){ box.innerHTML = '<p class="note">' + L('Point at or tap a dot for its municipality.') + '</p>'; return; }
+  box.innerHTML = '<b>' + esc(town(x.n) + (x.c && x.c !== x.n ? ', ' + town(x.c) : '')) + '</b>: ' + L('{n} votes', {n:whole(x.v)}) + '<br>' + esc(by.students.say) + ' ' + pct(x.s / x.v * 100) + ' · ' + esc(by.united.say) + ' ' + pct(x.u / x.v * 100);
+}
+function draw(){
+  var box = document.getElementById('votes');
+  if(box){ box.innerHTML = seats() + bars() + key(); show(-1); }
 }
 
 return {
   STOP:STOP,
   stop:function(id){
-    var box = document.getElementById('votes'), on = id === STOP;
-    view.votes(on ? FILE : null, show);
-    if(box){ box.innerHTML = seats() + bars() + key(); show(picked); }
+    var was = on;
+    on = id === STOP;
+    if(!on){ if(was){ view.votes(null, show); } return; }
+    draw();
+    if(map){ if(!was){ view.votes(map.dots, show); } return; }
+    if(asked){ return; }
+    asked = true;
+    fetch(FILE).then(function(r){ return r.json(); }).then(function(d){
+      map = d;
+      if(on){ draw(); view.votes(map.dots, show); }
+    }).catch(function(){ asked = false; });              // no dots: the charts still stand; the next visit tries again
   }
 };
 })();

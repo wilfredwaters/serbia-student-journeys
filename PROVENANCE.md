@@ -39,9 +39,11 @@ Icons: Material Icons, Apache 2.0. Map: MapLibre GL JS; OpenFreeMap © OpenMapTi
 
 ## Election results (stop 18)
 
-- Votes, seats, turnout by list: RIK final report, 5 November 2026, from the English Wikipedia article's results table
-  (read 2027-01-01). Checks: votes add up to 4,385,065 (4,441,636 ballots less 56,571 invalid); seats add up to 250.
-- By municipality: the same article's table, citing RIK. Shares of all ballots cast. 167 drawn: Student List first in 90,
-  United Serbia in 73, minority lists in 4. Results listed for places in Kosovo are not drawn.
-- Boundaries: geoBoundaries SRB ADM2 (OpenStreetMap, ODbL); city municipalities of Belgrade, Niš, Požarevac and Užice
-  from OpenStreetMap by Overpass (ODbL). `tools/votes.py` joins them.
+- Votes: RIK's own export "Parlamentarni 2026" by polling station, 8,392 rows, from
+  https://www.rik.parlament.gov.rs/export-results/680072/2 (read 2027-01-01). Its sums match RIK's final report exactly:
+  6,451,292 registered, 4,385,065 valid votes, Student List 2,354,417, United Serbia 1,731,323. Seats: RIK final report,
+  5 November 2026, from the English Wikipedia article.
+- Map: one dot per 2,000 votes, 2,133 dots, never a shaded area (Wil: land doesn't vote, people do). Started at populated
+  hexagons (Kontur Population, 1 December 2026, CC BY 4.0), then pushed apart until none overlap. 121,414 votes cast abroad,
+  in prisons and for places in Kosovo are not drawn.
+- Municipality boundaries, for placing dots only: geoBoundaries SRB ADM2 and OpenStreetMap by Overpass (ODbL).

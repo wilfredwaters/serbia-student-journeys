@@ -30,9 +30,9 @@ var view = (function(){
 'use strict';
 var ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
 var ANCHORS = ['Beograd', 'Novi Sad', 'Subotica', 'Niš', 'Budapest'];        // always named
-var LAYERS = {journeys:['live-case', 'live'], past:['past'], rail:['rail-plan-case', 'rail-plan', 'rail-built-case', 'rail-built', 'rail-head', 'rail-open', 'rail-ties'], towns:['towns', 'town-dots'], media:['media'], votes:['votes', 'votes-edge', 'votes-on']};
+var LAYERS = {journeys:['live-case', 'live'], past:['past'], rail:['rail-plan-case', 'rail-plan', 'rail-built-case', 'rail-built', 'rail-head', 'rail-open', 'rail-ties'], towns:['towns', 'town-dots'], media:['media'], votes:['veil', 'votes']};
 var WORKS = '#ffc800', WORKS_EDGE = '#1d1d1f';                               // the railway being built: yellow and black, like a barrier
-var VOTES = {students:['#eda3ac', '#d7263d', '#8f1023'], united:['#b4b7ea', '#4a52c4', '#2b3188'], other:'#f2a600'}, LEADS = [10, 25];   // also in style.css
+var VOTES = ['#ff4a5c', '#c3c8d0', '#7c8bff'], NIGHT = '#12141b', VEIL = .9, DOT_PX = 3.1, REACH = 7, COUNT_MS = 6000, COUNT_STEP_MS = 100;   // the chart colors, brighter for the dark map; DOT_PX at zoom 7, where tools/votes.py gives each dot 6.4 px
 var SERBIA = [[18.82, 42.23], [23.0, 46.19]], PULSE_MS = 900;
 var PLACE_ZOOM = 10.5, ARRIVE_ZOOM = 11.5, FADED = 0.35, STATION_ZOOM = 15, MAX_ZOOM = 10.5, GLIDE_MS = 1800;
 var calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -41,9 +41,8 @@ function set(features){ return {type:'FeatureCollection', features:features}; }
 function line(c, p){ return {type:'Feature', properties:p || {}, geometry:{type:'LineString', coordinates:c}}; }
 function dot(c, p){ return {type:'Feature', properties:p || {}, geometry:{type:'Point', coordinates:c}}; }
 function source(){ return {type:'geojson', data:set([])}; }
-var votesFile = null, showVote = function(){};
+var voting = false, picked = -1, counting = null, showVote = function(){};
 var byMode = ['match', ['get', 'mode'], 'walk', COLORS.walk, 'bike', COLORS.bike, COLORS.run];
-function byLead(c){ return ['step', ['get', 'd'], c[0], LEADS[0], c[1], LEADS[1], c[2]]; }
 function wide(a, b, c){ return ['interpolate', ['linear'], ['zoom'], 4, a, 8, b, 13, c]; }
 
 var map = new maplibregl.Map({
@@ -56,9 +55,6 @@ var map = new maplibregl.Map({
     },
     layers:BASEMAP.layers.concat([
       {id:'sat', type:'raster', source:'sat', layout:{visibility:'none'}},
-      {id:'votes', type:'fill', source:'votes', paint:{'fill-opacity':.82, 'fill-color':['match', ['get', 'w'], 'students', byLead(VOTES.students), 'united', byLead(VOTES.united), VOTES.other]}},
-      {id:'votes-edge', type:'line', source:'votes', paint:{'line-color':'#fff', 'line-width':wide(.4, 1, 2)}},
-      {id:'votes-on', type:'line', source:'votes', filter:['==', ['get', 'n'], ''], paint:{'line-color':'#1d1d1f', 'line-width':3}},
       {id:'beyond', type:'line', source:'beyond', layout:ROUND, paint:{'line-color':'#ffc800', 'line-width':wide(18, 26, 34), 'line-blur':6, 'line-opacity':.25, 'line-opacity-transition':{duration:PULSE_MS}}},
       {id:'past', type:'line', source:'past', layout:ROUND, paint:{'line-color':'#7d828a', 'line-width':wide(1, 1.8, 3), 'line-opacity':.65}},
       {id:'rail-plan-case', type:'line', source:'rail', filter:['==', ['get', 'state'], 'plan'], layout:ROUND, paint:{'line-color':'#fff', 'line-width':7, 'line-opacity':.85}},
@@ -72,6 +68,9 @@ var map = new maplibregl.Map({
       {id:'live', type:'line', source:'live', layout:ROUND, paint:{'line-color':byMode, 'line-width':wide(3, 4.5, 7)}},
       {id:'draft', type:'line', source:'draft', filter:['==', ['geometry-type'], 'LineString'], layout:ROUND, paint:{'line-color':['get', 'color'], 'line-width':4, 'line-dasharray':[1, 1.6]}},
       {id:'draft-dots', type:'circle', source:'draft', filter:['==', ['geometry-type'], 'Point'], paint:{'circle-radius':7, 'circle-color':['get', 'color'], 'circle-stroke-color':'#fff', 'circle-stroke-width':2}},
+      {id:'veil', type:'background', paint:{'background-color':NIGHT, 'background-opacity':0, 'background-opacity-transition':{duration:900}}},
+      // The dots keep their distances at every zoom: their size doubles with each step, like the map's.
+      {id:'votes', type:'circle', source:'votes', paint:{'circle-color':['match', ['get', 'c'], 0, VOTES[0], 2, VOTES[2], VOTES[1]], 'circle-radius':['interpolate', ['exponential', 2], ['zoom'], 5, DOT_PX / 2.6, 7, DOT_PX, 12, DOT_PX * 32]}},
       {id:'town-dots', type:'circle', source:'towns', paint:{'circle-radius':['case', ['get', 'goal'], 6, 3.5], 'circle-color':'#fff', 'circle-stroke-color':'#1d1d1f', 'circle-stroke-width':2}},
       {id:'media', type:'circle', source:'media', paint:{'circle-radius':6, 'circle-color':['case', ['==', ['get', 'type'], 'yt'], '#1d1d1f', '#ffc800'], 'circle-stroke-color':'#fff', 'circle-stroke-width':2}},
       {id:'towns', type:'symbol', source:'towns', layout:{'text-field':['get', 'name'], 'text-font':['Noto Sans Bold'], 'text-size':['case', ['get', 'goal'], 16, 13],
@@ -83,7 +82,7 @@ window.map = map;
 map.addControl(new maplibregl.NavigationControl({showCompass:false}), 'bottom-right');
 map.addControl(new maplibregl.GeolocateControl({fitBoundsOptions:{maxZoom:10}}), 'bottom-right');
 
-var ready = false, waiting = [], off = {}, movers = {}, badges = {}, asked = 0, cross = null, shot = null, shotOf = null, dots = -1, pickMedia = function(){}, tap = null, handsFn = function(){};
+var ready = false, waiting = [], off = {}, movers = {}, badges = {}, asked = 0, cross = null, shot = null, shotOf = null, dots = -1, pickMedia = function(){}, tap = null, handsFn = function(){}, resizedFn = function(){};
 map.on('load', function(){
   map.getContainer().querySelector('.maplibregl-ctrl-attrib').classList.remove('maplibregl-compact-show');
   ready = true;
@@ -92,26 +91,47 @@ map.on('load', function(){
 ['dragstart', 'zoomstart', 'rotatestart'].forEach(function(e){ map.on(e, function(ev){ if(ev.originalEvent){ handsFn(); } }); });
 map.on('click', function(ev){
   if(tap){ return tap([+ev.lngLat.lng.toFixed(5), +ev.lngLat.lat.toFixed(5)]); }
-  var hit = map.queryRenderedFeatures(ev.point, {layers:['media']})[0];
+  var hit = !voting && map.queryRenderedFeatures(ev.point, {layers:['media']})[0];
   if(hit){ return pickMedia(hit.properties.n); }
   pickVote(ev.point);
 });
 map.on('mousemove', function(ev){ map.getCanvas().style.cursor = tap ? 'crosshair' : ready && map.queryRenderedFeatures(ev.point, {layers:['media']}).length ? 'pointer' : ''; });
 
-map.on('mousemove', 'votes', function(ev){ pickVote(ev.point); });
+map.on('mousemove', function(ev){ pickVote(ev.point); });
 function pickVote(at){
-  var f = votesFile && map.queryRenderedFeatures(at, {layers:['votes']})[0];
-  if(!f){ return; }
-  map.setFilter('votes-on', ['==', ['get', 'n'], f.properties.n]);
-  showVote(f.properties);
+  if(!voting){ return; }
+  var f = map.queryRenderedFeatures([[at.x - REACH, at.y - REACH], [at.x + REACH, at.y + REACH]], {layers:['votes']})[0], p = f ? f.properties.p : -1;
+  if(p === picked){ return; }
+  picked = p;
+  map.setPaintProperty('votes', 'circle-opacity', p < 0 ? 1 : ['case', ['==', ['get', 'p'], p], 1, .35]);
+  showVote(p);
 }
-// The election's fill, only at its stop; the walked routes step aside for it.
-function votes(file, fn){
-  showVote = fn;
-  if(file === votesFile){ return; }
-  votesFile = file;
-  map.getSource('votes').setData(file || set([]));
-  map.setPaintProperty('past', 'line-opacity', file ? 0 : .65);
+// The votes stand alone, like lights at night: the map goes dark, and routes, railway and markers step aside.
+function quiet(on){
+  map.setPaintProperty('veil', 'background-opacity', on ? VEIL : 0);
+  map.setPaintProperty('towns', 'text-color', on ? '#fff' : '#1d1d1f');
+  map.setPaintProperty('towns', 'text-halo-color', on ? NIGHT : '#fff');
+  map.setPaintProperty('past', 'line-opacity', on ? 0 : .65);
+  ['rail-open', 'rail-ties'].forEach(function(id){ map.setPaintProperty(id, 'line-opacity', on ? 0 : 1); });
+  ['media', 'town-dots'].forEach(function(id){ ['circle-opacity', 'circle-stroke-opacity'].forEach(function(k){ map.setPaintProperty(id, k, on ? 0 : 1); }); });
+}
+// The election's dots, only at its stop. They arrive in random order, like a count.
+function votes(dots, fn){
+  clearInterval(counting);
+  showVote = fn; voting = !!dots; picked = -1;
+  put('votes', (dots || []).map(function(d, n){ return dot([d[0], d[1]], {p:d[2], c:d[3], n:n}); }));
+  quiet(voting);
+  map.setPaintProperty('votes', 'circle-opacity', 1);
+  map.setFilter('votes', null);
+  if(!dots || calm){ return; }
+  var began = performance.now();
+  function more(){
+    var share = Math.min(1, (performance.now() - began) / COUNT_MS);
+    map.setFilter('votes', share < 1 ? ['<', ['get', 'n'], share * dots.length] : null);
+    if(share === 1){ clearInterval(counting); }
+  }
+  more();
+  counting = setInterval(more, COUNT_STEP_MS);
 }
 // The line past the border: a slow glow and a label.
 var glow = null, tag = null;
@@ -134,9 +154,9 @@ function marker(cls, html, p, anchor){
 
 function stop(step, earlier){
   // Bold while the railway is the subject; faded behind a walk or ride.
-  var bold = step.js.length ? FADED : 1;
+  var bold = step.id === Votes.STOP ? 0 : step.js.length ? FADED : 1;
   ['rail-built-case', 'rail-built', 'rail-plan-case', 'rail-plan'].forEach(function(id){ map.setPaintProperty(id, 'line-opacity', bold); });
-  ['circle-opacity', 'circle-stroke-opacity'].forEach(function(k){ map.setPaintProperty('rail-head', k, step.js.length ? 0 : 1); });
+  ['circle-opacity', 'circle-stroke-opacity'].forEach(function(k){ map.setPaintProperty('rail-head', k, bold < 1 ? 0 : 1); });
   put('past', earlier.filter(function(j){ return !off[j.mode]; }).map(function(j){ return line(j.line); }));
   var seen = {}, list = [];
   function add(name, p, rank){ var n = town(name); if(!seen[n]){ seen[n] = 1; list.push(dot(p, {name:n, goal:rank === 0, rank:rank})); } }
@@ -226,6 +246,7 @@ function tie(){
 }
 map.on('move', tie);
 map.on('resize', tie);
+map.on('resize', function(){ resizedFn(); });
 function frame(step, shot){
   var pts = (shot.journeys || (shot.goal || shot.country ? [] : step.js)).concat(shot.rail || []).reduce(function(a, j){ return a.concat(j.line); }, []), box = map.getContainer(), small = box.clientWidth < 700;
   if(shot.country){ pts = SERBIA; }
@@ -243,6 +264,7 @@ return {
   mode:function(m, on){ off[m] = !on; },
   base:function(n){ map.setLayoutProperty('sat', 'visibility', n === 'sat' ? 'visible' : 'none'); },
   shape:function(t){ map.setProjection({type:t}); },
+  resized:function(fn){ resizedFn = fn; },
   hands:function(fn){ handsFn = fn; },
   draft:function(pts, color){ put('draft', (pts.length > 1 ? [line(pts, {color:color})] : []).concat(pts.map(function(p){ return dot(p, {color:color}); }))); },
   onTap:function(fn){ tap = fn; },

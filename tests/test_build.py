@@ -75,14 +75,16 @@ class Data(unittest.TestCase):
         self.assertEqual(sum(x['votes'] for x in lists), 4441636 - 56571)   # RIK: ballots cast, less invalid ones
         self.assertEqual(round(lists[0]['votes'] / 4385065 * 100, 2), 53.69)
 
-    def test_every_municipality_is_drawn_with_its_result(self):
-        shapes = json.loads((ROOT / 'data' / 'votes.geojson').read_text())['features']
-        rows = {r['municipality']: r for r in build.table('votes')}
-        self.assertEqual({f['properties']['n'] for f in shapes}, set(rows))
-        for f in shapes:
-            p = f['properties']
-            first = {'students': p['s'], 'united': p['u']}.get(p['w'], p['f'])
-            self.assertEqual(first, max(p['s'], p['u'], p['f']), p['n'])
+    def test_dots_stand_for_the_votes(self):
+        v = json.loads((ROOT / 'data' / 'votes.json').read_text())
+        total = {x['id']: x['votes'] for x in self.d['election']['lists']}
+        self.assertEqual(sum(p['v'] for p in v['places']) + v['away'], sum(total.values()))
+        self.assertAlmostEqual(sum(p['v'] for p in v['places']) / v['per'], len(v['dots']), delta=1.5)   # three lists, each rounded on its own
+        for side, key in ((0, 's'), (2, 'u')):
+            drawn = [0] * len(v['places'])
+            for d in v['dots']:
+                drawn[d[2]] += d[3] == side
+            self.assertEqual(sum(drawn), round(sum(p[key] for p in v['places']) / v['per']))
 
     def test_every_stop_has_both_voices(self):
         for s in self.d['steps']:

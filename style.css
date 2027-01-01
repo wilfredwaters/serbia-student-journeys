@@ -198,7 +198,7 @@ h1,h2,h3{font-family:Georgia,serif;line-height:1.2;margin:0}
 #trains li{padding:3px 0 3px 10px;border-left:4px solid #3d5a80;margin-bottom:3px}#trains li.soko{border-color:#0a7d4b}
 #add .send{margin:14px 0 4px;font-size:14px}#add .send a{display:block;text-align:center;margin-top:8px;padding:9px 14px;border-radius:6px;background:#1d1d1f;color:#fff;font-weight:700;text-decoration:none}
 
-/* The election stop; the colors are also in map.js */
+/* The election stop; the colors are also in map.js (VOTES) */
 .v-students{fill:#d7263d;background:#d7263d}.v-united{fill:#4a52c4;background:#4a52c4}.v-others{fill:#f2a600;background:#f2a600}.v-rest{background:#8a8f98}
 #votes h3{font-size:15px;margin:16px 0 6px}
 #votes .note{margin:6px 0 0}
@@ -209,11 +209,6 @@ h1,h2,h3{font-family:Georgia,serif;line-height:1.2;margin:0}
 @media (prefers-reduced-motion:reduce){.seats circle{animation:none}}
 .vkey{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px}
 .vkey i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px}
-.vkey.map{flex-direction:column}
-.vkey.map>li>i{border-radius:2px;width:54px}
-.ramp{display:inline-flex;gap:2px;margin-right:6px;vertical-align:-1px}.ramp i{width:16.6px;border-radius:2px;margin:0}
-.r-students i:nth-child(1){background:#eda3ac}.r-students i:nth-child(2){background:#d7263d}.r-students i:nth-child(3){background:#8f1023}
-.r-united i:nth-child(1){background:#b4b7ea}.r-united i:nth-child(2){background:#4a52c4}.r-united i:nth-child(3){background:#2b3188}
 .vbar{display:grid;grid-template-columns:minmax(90px,38%) 1fr 56px;gap:8px;align-items:center;font-size:13px;line-height:1.2;margin-bottom:7px}
 .vbar .t i{display:block;height:16px;border-radius:0 4px 4px 0}
 .vbar b{text-align:right;font-variant-numeric:tabular-nums}
