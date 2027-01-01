@@ -1,4 +1,4 @@
-// The last stop's trains, where the published timetable puts them. Not live positions.
+// The next-to-last stop's trains, where the published timetable puts them. Not live positions.
 //
 //   data/trains.csv --> [minute, km] of each train --> a badge on the line
 //

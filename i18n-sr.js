@@ -6,7 +6,7 @@ window.SR = {
 "Playback speed":"Brzina reprodukcije", "Playing at {n}× speed":"Reprodukcija brzinom {n}×", "{n} of {all}":"{n} od {all}", "Back":"Nazad", "Skip":"Preskoči", "Done":"Gotovo", "Next":"Dalje", "left":"leva", "right":"desna",
 // Trains and the message on X
 "Now":"Sada", "▶ Whole day":"▶ Ceo dan", "Trains on the line: {n}.":"Vozova na pruzi: {n}.", "No trains now. The next leaves at {time}.":"Sada nema vozova. Sledeći polazi u {time}.", "By timetable, not live.":"Po redu vožnje, ne uživo.", "On the line":"Na pruzi", "No trains":"Nema vozova",
-"Soko, by timetable, at the last stop":"Soko, po redu vožnje, na poslednjoj stanici", "Other trains":"Ostali vozovi",
+"Soko, by timetable, at the next-to-last stop":"Soko, po redu vožnje, na pretposlednjoj stanici", "Other trains":"Ostali vozovi",
 "To send it, press Copy, then paste it in a direct message to us on X.":"Da biste poslali, pritisnite Kopiraj, pa nalepite u direktnu poruku na mreži X.", "Message {who} on X":"Pišite na X: {who}",
 "We will see the account you write from. Use one that is safe for you, and send a direct message, not a public post.":"Videćemo nalog sa kog pišete. Koristite nalog koji je za vas bezbedan i pošaljite direktnu poruku, ne javnu objavu.",
 "Copied. Now paste it in a direct message to {who} on X.":"Kopirano. Sada nalepite u direktnu poruku za {who} na mreži X.",

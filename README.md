@@ -17,7 +17,7 @@ Open `index.html` through any web server, for example `python3 -m http.server`. 
 | `data/election.csv`, `data/votes.json` | election results by list, and as one dot per 2,000 votes (built by `tools/votes.py`) |
 | `data/steps.csv` | the story's stops and texts; `shots` is what the camera shows: `share of the stop:journeys`, `all`, `goal`, `country` or railway sections, in order |
 | `data/media.csv` | photos and videos, made by `tools/media.py` |
-| `data/trains.csv` | the day's trains between Belgrade and Subotica, for the last stop; replace it when the timetable changes (December 2027) |
+| `data/trains.csv` | the day's trains between Belgrade and Subotica, for the next-to-last stop; replace it when the timetable changes (December 2027) |
 | `data/sr/` | the Serbian of the three tables above; `i18n-sr.js` has the page's own words |
 | `data/places.csv`, `data/routes/`, `data/railway.json` | geocoded towns, computed routes, the railway |
 

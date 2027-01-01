@@ -37,7 +37,7 @@ view.beside(function(){
   var panel = $('#feed').getBoundingClientRect();
   if(!panel.width || panel.right > $('#map').getBoundingClientRect().left + 2){ return null; }
   var top = Array.prototype.find.call(past.children, function(e){ var b = e.firstChild.getBoundingClientRect(); return (b.top + b.bottom) / 2 > panel.top; });
-  if(!top){ return {m:null}; }
+  if(!top || STEPS[Math.max(0, stepNow)].all){ return {m:null}; }
   var m = MEDIA[+top.dataset.n], now = STEPS[Math.max(0, stepNow)].id;
   return {m:m.step === now || $('#feed').scrollTop > SCROLLED ? m : null, box:top.firstChild.getBoundingClientRect()};
 });
@@ -46,7 +46,7 @@ function feed(){
   var c = 0;
   while(c < MEDIA.length && MEDIA[c].at <= t){ c++; }
   var s = STEPS[Trip.at(t).i], newest = c && MEDIA[c - 1].step === s.id ? MEDIA[c - 1] : null;
-  view.media(MEDIA.slice(0, c), newest, openMedia);
+  view.media(s.all ? [] : MEDIA.slice(0, c), newest, openMedia);   // the closing stop shows routes alone
   if(c === shownMedia){ return; }
   if(c < shownMedia){ past.textContent = ''; shownMedia = 0; }
   for(var n = Math.max(0, shownMedia); n < c; n++){ past.prepend(entry(MEDIA[n])); }
@@ -94,10 +94,10 @@ function detail(j){
 }
 function story(){
   var s = STEPS[stepNow];
-  $('#story').innerHTML = '<div class="when">' + L('Stop {n} of {all}', {n:stepNow + 1, all:STEPS.length}) + ' · ' + span(s.t0, s.t1) + '</div><h2>' + esc(s.title) + '</h2><p class="say">' + esc(s.text) + '</p>'
+  $('#story').innerHTML = '<div class="when">' + L('Stop {n} of {all}', {n:stepNow + 1, all:STEPS.length}) + ' · ' + (s.all ? span(FIRST_DAY, LAST_DAY) : span(s.t0, s.t1)) + '</div><h2>' + esc(s.title) + '</h2><p class="say">' + esc(s.text) + '</p>'
     + (s.id === Trains.STOP ? '<div id="trains"></div>' : '') + (s.id === Votes.STOP ? '<div id="votes"></div>' : '')
     + (s.id === PROTEST_STOP ? '<p class="note key"><i class="k-protest"></i>' + L('Towns with a protest by the date shown. Not a full list.') + '</p>' : '')
-    + s.js.map(function(j){ return row(j, j.id === openJ ? 'on' : '') + (j.id === openJ ? detail(j) : ''); }).join('') + (s.id === Trains.STOP ? '<p class="move"><button type="button" class="go">' + L('Map your movement') + '</button></p>' : '') + sources(s.src);
+    + s.js.map(function(j){ return row(j, j.id === openJ ? 'on' : '') + (j.id === openJ ? detail(j) : ''); }).join('') + (s.all ? '<p class="move"><button type="button" class="go">' + L('Map your movement') + '</button></p>' : '') + sources(s.src);
   Trains.stop(s.id, playing);
   Votes.stop(s.id);
 }
@@ -144,6 +144,7 @@ $('#shape').onchange = function(ev){ view.shape(ev.target.value); };
 // --- The moment on the map -----------------------------------------------------
 var OPENING = 'open1', signNow = '';
 var PROTEST_STOP = 'blockades', protestsNow = 0;
+var FIRST_DAY = Math.min.apply(null, JS.map(function(j){ return j.t0; })), LAST_DAY = Math.max.apply(null, JS.map(function(j){ return dayOf(j.end); }));
 function earlier(i){ return STEPS.slice(0, i).reduce(function(a, s){ return a.concat(s.js); }, []); }
 // The yellow line reaches Novi Sad before the section opens: the label says so, until it does.
 function sign(a){
@@ -179,28 +180,28 @@ function draw(force){
   var a = Trip.at(t), s = STEPS[a.i], changed = a.i !== stepNow, shot = Trip.shot(a), cut = shot.key !== shotNow;
   shotNow = shot.key;
   if(changed){
-    stepNow = a.i;
-    view.stop(s, earlier(a.i));
+    stepNow = a.i; railDay = null;
+    view.stop(s, s.all ? [] : earlier(a.i));
     if(s.journeys.indexOf(openJ) < 0){ openJ = null; rows(); }
     story();
     history.replaceState(null, '', '#' + s.id);
   }
-  var parts = s.js.map(function(j){
+  var parts = (s.all ? JS : s.js).map(function(j){
     var k = Trip.km(j, a), sp = Trip.spot(j, k);
     return {j:j, km:k, p:sp.p, line:sp.line, moving:k > 0 && k < j.km};
   });
-  view.draw(parts);
+  view.draw(parts, s.all);
   if(changed || cut){ view.beyond(s.id === Trains.STOP && shot.rail && shot.rail.some(function(r){ return r.id === BEYOND; })); }
   rail(a);
   protests(a);
   sign(a);
   Trains.opening(s.id, t - s.from);
   feed();
-  var done = earlier(a.i), km = done.reduce(function(x, j){ return x + j.km; }, 0) + parts.reduce(function(x, p){ return x + p.km; }, 0), n = done.length + parts.filter(function(p){ return p.km > 0; }).length;
+  var done = s.all ? [] : earlier(a.i), km = done.reduce(function(x, j){ return x + j.km; }, 0) + parts.reduce(function(x, p){ return x + p.km; }, 0), n = done.length + parts.filter(function(p){ return p.km > 0; }).length;
   var last = s.id === Trains.STOP;                   // there the date box shows the trains' clock
-  if(!last){ $('#hud .date').textContent = fullDay(a.date); }
+  if(!last){ $('#hud .date').textContent = s.all ? s.title : fullDay(a.date); }
   if(!last){ $('#hud .sums').textContent = n ? L('{n} journeys, {km} km so far', {n:n, km:num(km)}) : L('Before the journeys'); }
-  $('#now').innerHTML = parts.map(function(p){ return '<div style="--c:' + COLORS[p.j.mode] + '"><i></i><span>' + esc(ends(p.j)) + '</span><b>' + num(p.km) + ' km</b></div>'; }).join('');
+  $('#now').innerHTML = s.all ? '' : parts.map(function(p){ return '<div style="--c:' + COLORS[p.j.mode] + '"><i></i><span>' + esc(ends(p.j)) + '</span><b>' + num(p.km) + ' km</b></div>'; }).join('');
   $('#tip').textContent = s.title;
   if((changed || cut) && following){ view.frame(s, shot); }        // after the date box has its new height
   chart();

@@ -13,6 +13,7 @@
 //   Trip.built(section, d)  share of a railway section built by a date, 0 to 1
 //
 // A stop told in parts (the parts column) runs the calendar once for each: what happened "meanwhile" plays when it is told.
+// The stop ALL runs every journey again, all at once: those within Serbia arrive as its second shot begins, those abroad at the end.
 // People move from 09:00 to 18:00, so nights take no time in the story.
 var Trip = (function(){
 'use strict';
@@ -20,6 +21,7 @@ var DAY_MS = 864e5, H = DATA.dayH, MORNING = 9;
 var WORDS_S = 2.9, READ_LEAST_S = 9, JOURNEY_LEAST_S = 16, PER_JOURNEY_S = 1, VOICE_LEAD_S = 0.8, VOICE_REST_S = 1.2;
 var SHOW_S = 2.6, TIE_KM = 1, AFTERNOON = 0.7;   // a picture's least time on show; part of the day it appears
 var LEAD = 0.06, HOLD = 0.16;                    // shares of a stop before anyone sets off, and after all arrive
+var ALL = 'every', NORTH = 46.2, ALL_HOLD = 0.2;   // the closing stop; Serbia's northern edge; its share left after the last arrival
 var R = 6371, RAD = Math.PI / 180;
 
 // The stops, journeys and captions in the reader's language.
@@ -44,7 +46,7 @@ function cut(line, at, share){
 }
 
 var byId = {};
-DATA.journeys.forEach(function(j){ byId[j.id] = j; j.at = along(j.line); j.t0 = day(j.start); });
+DATA.journeys.forEach(function(j){ byId[j.id] = j; j.at = along(j.line); j.t0 = day(j.start); j.abroad = j.line[j.line.length - 1][1] > NORTH; });
 DATA.rail.forEach(function(s){
   if(s.line[0][1] > s.line[s.line.length - 1][1]){ s.line.reverse(); }   // from Belgrade north
   s.at = along(s.line); s.t0 = day(s.start); s.t1 = day(s.end);
@@ -53,7 +55,7 @@ DATA.rail.forEach(function(s){
 var total = 0;
 DATA.steps.forEach(function(s){
   s.js = s.journeys.map(function(id){ return byId[id]; });
-  s.t0 = day(s.start); s.t1 = day(s.end);
+  s.t0 = day(s.start); s.t1 = day(s.end); s.all = s.id === ALL;
   var read = Math.max(READ_LEAST_S, s.text.split(/\s+/).length / WORDS_S);
   s.said = s.voice[LANG];                        // the narration's length; its stop is never shorter
   s.dur = Math.max(s.js.length ? Math.max(JOURNEY_LEAST_S, read) + PER_JOURNEY_S * s.js.length : read, s.said ? VOICE_LEAD_S + s.said + VOICE_REST_S : 0);
@@ -114,6 +116,7 @@ function shot(a){
 function partOf(s, j){ return s.parts.findIndex(function(p){ return p.ids.indexOf(j.id) >= 0; }); }
 function km(j, a){
   var s = DATA.steps[a.i];
+  if(s.all){ return j.km * Math.max(0, Math.min(1, (a.f - LEAD) / ((j.abroad ? 1 - ALL_HOLD : s.shots[1][0]) - LEAD))); }
   if(s.journeys.indexOf(j.id) < 0){ return j.t0 < s.t0 ? j.km : 0; }
   var n = partOf(s, j), h = a.u - (j.t0 - s.parts[n].t0) / DAY_MS * H, k = j.anchors;
   if(n !== a.part){ return n < a.part ? j.km : 0; }

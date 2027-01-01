@@ -2,7 +2,7 @@
 //
 //   view.ready(fn)           once the layers exist
 //   view.stop(step, done)    a new stop: its towns, the earlier journeys in gray, the crosshair
-//   view.draw(parts)         [{j, p, line, moving}] the journeys of this stop, as far as they are
+//   view.draw(parts, tiny)   [{j, p, line, moving}] the journeys of this stop, as far as they are; tiny: dots in place of badges
 //   view.rail(list)          [{line, state}] plan, built or open
 //   view.sign(kind, a, b)    a label on the Belgrade–Novi Sad section: 'works' or 'open', two lines; no kind takes it away
 //   view.protests(list)      [{place, p}] towns with a protest so far, as dots
@@ -175,24 +175,27 @@ function stop(step, earlier){
   var seen = {}, list = [];
   function add(name, p, rank){ var n = town(name); if(!seen[n]){ seen[n] = 1; list.push(dot(p, {name:n, goal:rank === 0, rank:rank})); } }
   add(step.place, step.p, 0);
+  if(step.all){ DATA.journeys.forEach(function(j){ var s = j.stops[j.stops.length - 1]; add(s.n, s.p, 1); }); }
   step.js.forEach(function(j){ add(j.stops[0].n, j.stops[0].p, 1); });
   if(step.place !== 'Novi Sad station' || step.js.length || step.kind === 'rail'){ ANCHORS.forEach(function(n){ add(n, DATA.places[n], 2); }); }
   step.js.forEach(function(j){ j.stops.forEach(function(s){ add(s.n, s.p, s.d ? 3 : s.g ? 5 : 4); }); });
   put('towns', list);
   if(cross){ cross.remove(); }
+  if(step.all){ return; }                                        // no one place to point at
   cross = marker('cross', '<svg viewBox="0 0 96 96"><g fill="none" stroke="#e00" stroke-width="4"><circle cx="48" cy="48" r="30"/><path d="M48 2v30M48 64v30M2 48h30M64 48h30"/></g></svg>', step.p);
   var mine = cross;
   setTimeout(function(){ mine.remove(); }, 3600);
 }
-function draw(parts){
+function draw(parts, tiny){
   parts = parts.filter(function(x){ return !off[x.j.mode]; });
   put('live', parts.filter(function(x){ return x.line.length > 1; }).map(function(x){ return line(x.line, {mode:x.j.mode}); }));
   var keep = {};
   parts.forEach(function(x){
     if(!x.moving || off.journeys){ return; }
-    keep[x.j.id] = 1;
-    if(!movers[x.j.id]){ movers[x.j.id] = marker('mover', icon(x.j.mode), x.p); movers[x.j.id].getElement().firstChild.style.setProperty('--c', COLORS[x.j.mode]); }
-    movers[x.j.id].setLngLat(x.p);
+    var id = x.j.id + (tiny ? ' tiny' : '');
+    keep[id] = 1;
+    if(!movers[id]){ movers[id] = marker('mover' + (tiny ? ' tiny' : ''), icon(x.j.mode), x.p); movers[id].getElement().firstChild.style.setProperty('--c', COLORS[x.j.mode]); }
+    movers[id].setLngLat(x.p);
   });
   Object.keys(movers).forEach(function(id){ if(!keep[id]){ movers[id].remove(); delete movers[id]; } });
 }

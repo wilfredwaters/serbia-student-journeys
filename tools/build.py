@@ -200,7 +200,7 @@ def steps(known, places):
                 raise ValueError(f'{r["id"]}: {x} runs outside the stop ({known[x]["start"]} to {known[x]["end"]})')
         if r['kind'] not in KINDS or r['start'] <= before or r['end'] < r['start']:
             raise ValueError(f'{r["id"]}: bad kind or dates')
-        before, rail = r['end'], dict(x.split(':') for x in r['rail'].split(';'))
+        before, rail = r['end'], dict(x.split(':') for x in r['rail'].split(';') if x)
         used.update(ids)
         out.append({'id': r['id'], 'start': r['start'], 'end': r['end'], 'kind': r['kind'], 'title': r['title'],
                     'place': r['place'], 'p': places[r['place']], 'journeys': ids,

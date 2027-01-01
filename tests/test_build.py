@@ -147,6 +147,12 @@ class Data(unittest.TestCase):
     def test_late_train_runs_past_midnight(self):
         self.assertEqual(build.clock('24:03') - build.clock('23:02'), 61)
 
+    def test_closing_stop_counts_every_journey(self):
+        js, text = self.d['journeys'], self.d['steps'][-1]['text']
+        n = {m: sum(j['mode'] == m for j in js) for m in build.MODES}
+        self.assertEqual((n['walk'], n['bike'], n['run'], round(sum(j['km'] for j in js), -2)), (31, 6, 1, 9800))
+        self.assertIn('31 walks, 6 rides and one run, about 9,800 km', text)
+
     def test_every_photo_is_credited(self):
         for m in self.d['media']:
             self.assertTrue(m['by'] and m['lic'] and m['url'].startswith('https://'), m['src'])
