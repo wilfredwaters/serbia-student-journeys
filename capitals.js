@@ -19,7 +19,7 @@ function layers(names){
 function key(){
   return '<details class="caps"><summary><i></i>' + L('Capitals of {n} countries where crime sits inside the state', {n:list.length}) + '</summary><p class="note">'
     + L('Each scored 8 or more out of 10 for state-embedded actors: criminals who are part of the state or work from inside it. The number beside each capital is that score.') + ' <a href="' + SITE + '" target="_blank" rel="noopener">' + L('Global Organized Crime Index 2025') + '</a>. '
-    + L('Serbia’s 8 was given before its change of government. In many of these countries, protest is dangerous.') + '</p><ul>'
+    + L('Serbia scored 8 in 2021, 2023 and 2025, all before the election of October 2026; there is no newer score. In many of these countries, protest is dangerous.') + '</p><ul>'
     + list.map(function(c, n){ return {c:c, n:n}; }).sort(function(a, b){ return b.c.score - a.c.score || a.c.land.localeCompare(b.c.land, LOCALE); }).map(function(x){
       return '<li><button type="button" data-capital="' + x.n + '"><b>' + x.c.say + '</b> ' + esc(x.c.name) + '<small>' + esc(x.c.land) + '</small></button></li>'; }).join('') + '</ul></details>';
 }
