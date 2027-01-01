@@ -16,7 +16,8 @@ VOICE = {'en': 'Ava (Premium)', 'sr': 'Lana'}
 WORKERS = 4
 RATE = {'en': 175, 'sr': 170}   # words a minute: a little slower than the voices' default, for a map to be watched
 SAY_FIX = {
-    'en': [('11:52', 'eleven fifty-two'), ('km/h', 'kilometers an hour'), (' km', ' kilometers'), ('48 m ', '48 meter '), ('%', ' percent'), ('15 for 15', 'fifteen for fifteen'),
+    'en': [('protests', 'pro-tests'),   # unhyphenated, the t comes out as a d: 'prodests' (Wil)
+           ('11:52', 'eleven fifty-two'), ('km/h', 'kilometers an hour'), (' km', ' kilometers'), ('48 m ', '48 meter '), ('%', ' percent'), ('15 for 15', 'fifteen for fifteen'),
            ('Novi Sad–Subotica', 'Novi Sad to Subotica'), ('Belgrade–Novi Sad', 'Belgrade to Novi Sad'),
            ('Čortanovci', 'Chortanovtsi'), ('Radonjić', 'Radonyich'), ('Crnčević', 'Tsrnchevich'), ('Vukašin', 'Vookashin'), ('Vučić', 'Voochich'), ('Niš', 'Neesh'), ('Čačak', 'Chachak'),
            ('Mrčajevci', 'Mrchayevtsi'), ('Bačka Topola', 'Bachka Topola'), ('Kragujevac', 'Kragooyevats'), ('Kraljevo', 'Kralyevo'), ('Užice', 'Oozhitse'), ('Šabac', 'Shabats'), ('Vršac', 'Vrshats'),
