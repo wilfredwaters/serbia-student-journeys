@@ -10,7 +10,8 @@ var Intro = (function(){
 'use strict';
 var C = DATA.intro[LANG], then = function(){};
 var LINES = [
-  [0, L('{n} walks, rides and runs by Serbia’s students', {n:DATA.journeys.length})],
+  [0, L('This app is AI-generated and could contain errors')],
+  [C.start, L('{n} walks, rides and runs by Serbia’s students', {n:DATA.journeys.length})],
   [C.cause, L('After a station canopy fell and killed 16 people')],
   [C.border, L('Over the border, to Strasbourg and Brussels')],
   [C.won, L('Then their list won the election')],

@@ -1,5 +1,8 @@
 # On Foot to Change: Serbia's student journeys, 2024–2026
 
+**This app is AI-generated and could contain errors.** Check the sources it names before relying on it.
+Corrections are welcome [@geospatialfm](https://x.com/geospatialfm).
+
 An animated map of 38 walks, rides and runs by Serbia's students, from the Novi Sad station disaster
 (1 November 2024) to the Student List's election win (25 October 2026), beside the building of the
 Belgrade–Budapest railway. English and Serbian, with narration in both.

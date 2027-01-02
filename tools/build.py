@@ -287,7 +287,7 @@ def intro():
     """When each line of the opening begins, in seconds of its clip, per language."""
     out = json.loads((ROOT / 'data' / 'intro.json').read_text())
     for lang, c in out.items():
-        at = [c[k] for k in ('cause', 'border', 'won', 'ask', 'more')]
+        at = [c[k] for k in ('start', 'cause', 'border', 'won', 'ask', 'more')]
         if at != sorted(at) or at[0] <= 0 or at[-1] >= voices()[(INTRO, lang)]:
             raise ValueError(f'intro: cues out of order in {lang}')
     return out

@@ -172,5 +172,14 @@ class Data(unittest.TestCase):
             self.assertTrue(m['by'] and m['lic'] and m['url'].startswith('https://'), m['src'])
 
 
+class Notice(unittest.TestCase):
+    """Every reader is told the app is AI-generated: on the map, first in the opening, and in the README."""
+    def test_notice(self):
+        self.assertIn('<script src="ai-note.js', (ROOT / 'index.html').read_text(encoding='utf-8'))
+        self.assertIn('AI-generated', (ROOT / 'README.md').read_text(encoding='utf-8'))
+        for path, words in (('steps.csv', 'This app is AI-generated'), ('sr/steps.csv', 'veštačka inteligencija')):
+            self.assertIn(words, (ROOT / 'data' / path).read_text(encoding='utf-8').splitlines()[1])
+
+
 if __name__ == '__main__':
     unittest.main()
